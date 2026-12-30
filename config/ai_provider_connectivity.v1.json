@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "contract_id": "VAIXLNS-AI-CONNECTIVITY-001",
+  "status": "PROPOSED_NOT_RUNTIME_VERIFIED",
+  "policy": {
+    "default_state": "disabled",
+    "credentialless_preferred": true,
+    "never_store_long_lived_provider_credentials_when_federation_is_available": true,
+    "never_reuse_chatgpt_session_cookies_or_browser_tokens": true,
+    "never_bypass_provider_authentication_or_entitlements": true,
+    "access_tokens": "ephemeral_runtime_only",
+    "provider_secrets": "forbidden_in_source_control_and_logs",
+    "manual_key_entry": "not_required_for_federated_profiles; blocked_for_credentialless_only_mode"
+  },
+  "providers": [
+    {
+      "id": "openai-api",
+      "display_name": "OpenAI API",
+      "auth_profiles": [
+        {
+          "id": "oidc-workload-identity-federation",
+          "mode": "workload_identity_federation",
+          "status": "documented",
+          "credentialless": true,
+          "requires_admin_setup": true,
+          "token_lifetime": "short_lived",
+          "source": "https://developers.openai.com/api/docs/guides/workload-identity-federation"
+        }
+      ],
+      "admission": "sandbox_only"
+    },
+    {
+      "id": "anthropic-api",
+      "display_name": "Anthropic API",
+      "auth_profiles": [
+        {
+          "id": "oidc-workload-identity-federation",
+          "mode": "workload_identity_federation",
+          "status": "documented",
+          "credentialless": true,
+          "requires_admin_setup": true,
+          "token_lifetime": "short_lived",
+          "source": "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation"
+        }
+      ],
+      "admission": "sandbox_only"
+    },
+    {
+      "id": "google-vertex-ai",
+      "display_name": "Google Cloud Vertex AI",
+      "auth_profiles": [
+        {
+          "id": "application-default-credentials",
+          "mode": "cloud_workload_identity",
+          "status": "documented",
+          "credentialless": true,
+          "requires_admin_setup": true,
+          "token_lifetime": "provider_managed",
+          "source": "https://cloud.google.com/docs/authentication/application-default-credentials"
+        },
+        {
+          "id": "workload-identity-federation",
+          "mode": "workload_identity_federation",
+          "status": "documented",
+          "credentialless": true,
+          "requires_admin_setup": true,
+          "token_lifetime": "short_lived",
+          "source": "https://cloud.google.com/iam/docs/workload-identity-federation"
+        }
+      ],
+      "admission": "sandbox_only"
+    },
+    {
+      "id": "vercel-ai-gateway",
+      "display_name": "Vercel AI Gateway",
+      "auth_profiles": [
+        {
+          "id": "workload-identity-federation",
+          "mode": "workload_identity_federation",
+          "status": "limited_beta",
+          "credentialless": true,
+          "requires_admin_setup": true,
+          "token_lifetime": "short_lived",
+          "source": "https://vercel.com/docs/ai-gateway/authentication-and-byok/workload-identity"
+        }
+      ],
+      "admission": "sandbox_only"
+    },
+    {
+      "id": "local-openai-compatible",
+      "display_name": "Local OpenAI-compatible inference",
+      "auth_profiles": [
+        {
+          "id": "local-network-policy",
+          "mode": "local_trust_boundary",
+          "status": "implementation_required",
+          "credentialless": true,
+          "requires_admin_setup": true,
+          "token_lifetime": "not_applicable",
+          "source": null
+        }
+      ],
+      "admission": "sandbox_only"
+    }
+  ],
+  "fallback_policy": {
+    "unknown_provider": "deny",
+    "unsupported_auth_profile": "deny",
+    "credentialless_only_and_key_required": "deny_with_actionable_status",
+    "automatic_provider_fallback": false,
+    "fallback_requires_capability_and_policy_match": true
+  }
+}
