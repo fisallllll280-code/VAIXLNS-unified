@@ -66,7 +66,7 @@ class UrllibProductHuntTransport:
 
 
 def _terms(value: str) -> tuple[str, ...]:
-    return tuple(sorted({x.casefold() for x in re.findall(r"[^\\W_][\\w.-]{2,}", value, flags=re.UNICODE)}))
+    return tuple(sorted({x.casefold() for x in re.findall(r"[^\W_][\w.-]{2,}", value, flags=re.UNICODE)}))
 
 
 @dataclass
@@ -119,10 +119,10 @@ class ProductHuntSearchProvider:
             self.timeout_seconds,
         )
         token = response.get("access_token")
-        scope = response.get("scope", "public")
+        scope = response.get("scope")
         if not isinstance(token, str) or not token:
             raise RuntimeError("PRODUCT_HUNT_ACCESS_TOKEN_MISSING")
-        if scope not in ("public", None):
+        if scope != "public":
             raise PermissionError("PRODUCT_HUNT_SCOPE_MUST_BE_PUBLIC_ONLY")
         self._access_token = token
         return token
