@@ -66,7 +66,7 @@ class UrllibProductHuntTransport:
 
 
 def _terms(value: str) -> tuple[str, ...]:
-    return tuple(sorted({x.casefold() for x in re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]{2,}", value)}))
+    return tuple(sorted({x.casefold() for x in re.findall(r"[^\\W_][\\w.-]{2,}", value, flags=re.UNICODE)}))
 
 
 @dataclass
