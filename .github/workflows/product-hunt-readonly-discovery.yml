@@ -33,16 +33,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-      - name: Validate required credentials without printing values
+      - name: Check Product Hunt credential availability
+        id: credentials
         env:
           PRODUCT_HUNT_CLIENT_ID: ${{ secrets.PRODUCT_HUNT_CLIENT_ID }}
           PRODUCT_HUNT_CLIENT_SECRET: ${{ secrets.PRODUCT_HUNT_CLIENT_SECRET }}
+        shell: bash
         run: |
-          test -n "$PRODUCT_HUNT_CLIENT_ID" || { echo "::error::Missing PRODUCT_HUNT_CLIENT_ID repository secret"; exit 1; }
-          test -n "$PRODUCT_HUNT_CLIENT_SECRET" || { echo "::error::Missing PRODUCT_HUNT_CLIENT_SECRET repository secret"; exit 1; }
+          if [ -n "$PRODUCT_HUNT_CLIENT_ID" ] && [ -n "$PRODUCT_HUNT_CLIENT_SECRET" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Product Hunt credentials are configured."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Product Hunt live discovery skipped: one or both repository secrets are missing."
+          fi
       - name: Test Product Hunt adapter without network or credentials
         run: python -m pytest -q tests/test_product_hunt_adapter.py
       - name: Run read-only Product Hunt and repository research
+        if: steps.credentials.outputs.available == 'true'
         env:
           PRODUCT_HUNT_CLIENT_ID: ${{ secrets.PRODUCT_HUNT_CLIENT_ID }}
           PRODUCT_HUNT_CLIENT_SECRET: ${{ secrets.PRODUCT_HUNT_CLIENT_SECRET }}
@@ -57,6 +65,9 @@ jobs:
             --mission "$MISSION" \
             --repositories fisallllll280-code/VAIXLNS-unified \
             --output artifacts/product-hunt-research-report.json
+      - name: Report skipped live discovery
+        if: steps.credentials.outputs.available != 'true'
+        run: echo "Adapter tests completed; live Product Hunt discovery was not run because credentials are not configured."
       - name: Upload research evidence
         if: always()
         uses: actions/upload-artifact@v4
