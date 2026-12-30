@@ -96,3 +96,12 @@ No production deployment, external publication, auto-merge, secret creation, or 
 - New adapter code: **NOT IMPLEMENTED** in this change.
 - Tests: **NOT RUN**.
 - Canonical promotion: **NOT REQUESTED / NOT AUTHORIZED**.
+
+
+## Engineering progress — 2026-12-31
+
+- **Implemented in this branch:** dependency-free connector registry, strict manifest validation, fail-closed read-only HTTP/JSON adapter, metadata CLI, and security/contract regression tests.
+- **Automated verification:** GitHub Actions run `52858318028` executed manifest validation and the connector contract test command; both steps completed successfully. The workflow run was still finalizing post-job cleanup when last inspected.
+- **Current runtime profile:** one local VAIXLNS API connector, disabled by default, loopback-only, fixed `/health` and `/status` paths, GET-only.
+- **Not connected:** external Product Hunt MCP candidates remain discovery records only. No external endpoint has been authenticated, invoked, or approved.
+- **Next engineering gates:** provider ownership and protocol verification; provider-specific read-only adapters; sandbox contract tests; then explicit per-provider enablement. No write-capable adapter is admitted by this release.
