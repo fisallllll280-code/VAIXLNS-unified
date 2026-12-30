@@ -73,8 +73,8 @@ def _terms(value: str) -> tuple[str, ...]:
 class ProductHuntSearchProvider:
     """Read-only Product Hunt search provider compatible with the REDF SearchProvider."""
 
-    client_id: str = ""
-    client_secret: str = ""
+    client_id: str = field(default="", repr=False)
+    client_secret: str = field(default="", repr=False)
     provider_id: str = "product-hunt-api-v2-readonly"
     transport: ProductHuntTransport = field(default_factory=UrllibProductHuntTransport)
     timeout_seconds: float = 15.0
