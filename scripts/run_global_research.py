@@ -20,6 +20,7 @@ from tools.global_research_runtime import (  # noqa: E402
     run_research_cycle,
 )
 from tools.research_adapters import GitHubRepositorySearchProvider  # noqa: E402
+from tools.product_hunt_adapter import ProductHuntSearchProvider  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -32,7 +33,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--catalog", help="Path to a local innovation-index JSON snapshot.")
     parser.add_argument("--max-sources", type=int, default=8)
     parser.add_argument("--max-candidates-per-repo", type=int, default=2)
-    parser.add_argument("--execute", action="store_true", help="Request live read-only GitHub research.")
+    parser.add_argument("--execute", action="store_true", help="Request live read-only research.")
+    parser.add_argument("--product-hunt", action="store_true", help="Include the bounded read-only Product Hunt API v2 provider.")
     parser.add_argument("--output", help="Optional local JSON report path; no repository write occurs.")
     return parser.parse_args()
 
@@ -58,8 +60,11 @@ def main() -> int:
             max_sources=args.max_sources,
             max_candidates_per_repo=args.max_candidates_per_repo,
         )
+        providers = [provider]
+        if args.product_hunt:
+            providers.append(ProductHuntSearchProvider())
         catalog = load_catalog(args.catalog)
-        report = run_research_cycle(config, (provider,), catalog)
+        report = run_research_cycle(config, tuple(providers), catalog)
         rendered = render_report(report)
         if args.output:
             Path(args.output).write_text(rendered, encoding="utf-8")

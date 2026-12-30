@@ -1,0 +1,67 @@
+name: Product Hunt Read-only Discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      mission:
+        description: Research mission
+        required: true
+        default: "Discover, challenge, and recover evidence for VAIXLNS engineering innovations."
+        type: string
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: product-hunt-readonly-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Validate required credentials without printing values
+        env:
+          PRODUCT_HUNT_CLIENT_ID: ${{ secrets.PRODUCT_HUNT_CLIENT_ID }}
+          PRODUCT_HUNT_CLIENT_SECRET: ${{ secrets.PRODUCT_HUNT_CLIENT_SECRET }}
+        run: |
+          test -n "$PRODUCT_HUNT_CLIENT_ID" || { echo "::error::Missing PRODUCT_HUNT_CLIENT_ID repository secret"; exit 1; }
+          test -n "$PRODUCT_HUNT_CLIENT_SECRET" || { echo "::error::Missing PRODUCT_HUNT_CLIENT_SECRET repository secret"; exit 1; }
+      - name: Test Product Hunt adapter without network or credentials
+        run: python -m pytest -q tests/test_product_hunt_adapter.py
+      - name: Run read-only Product Hunt and repository research
+        env:
+          PRODUCT_HUNT_CLIENT_ID: ${{ secrets.PRODUCT_HUNT_CLIENT_ID }}
+          PRODUCT_HUNT_CLIENT_SECRET: ${{ secrets.PRODUCT_HUNT_CLIENT_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VX_RESEARCH_NETWORK_ENABLED: "1"
+          MISSION: ${{ inputs.mission || 'Discover, challenge, and recover evidence for VAIXLNS engineering innovations.' }}
+        run: |
+          mkdir -p artifacts
+          python scripts/run_global_research.py \
+            --execute \
+            --product-hunt \
+            --mission "$MISSION" \
+            --repositories fisallllll280-code/VAIXLNS-unified \
+            --output artifacts/product-hunt-research-report.json
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-hunt-readonly-discovery-${{ github.run_id }}
+          path: artifacts/product-hunt-research-report.json
+          if-no-files-found: warn
+          retention-days: 30
