@@ -61,6 +61,13 @@ class ProductHuntAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError, "PRODUCT_HUNT_SCOPE_MUST_BE_PUBLIC_ONLY"):
             provider.search(self.query(), ())
 
+    def test_rejects_missing_oauth_scope(self):
+        transport = FakeProductHuntTransport()
+        transport.post_json = lambda *args, **kwargs: {"access_token": "x"}
+        provider = ProductHuntSearchProvider("client-id", "client-secret", transport=transport)
+        with self.assertRaisesRegex(PermissionError, "PRODUCT_HUNT_SCOPE_MUST_BE_PUBLIC_ONLY"):
+            provider.search(self.query(), ())
+
     def test_requires_credentials(self):
         with self.assertRaisesRegex(ValueError, "PRODUCT_HUNT_CLIENT_CREDENTIALS_REQUIRED"):
             ProductHuntSearchProvider("", "", transport=FakeProductHuntTransport())
