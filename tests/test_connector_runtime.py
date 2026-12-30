@@ -1,0 +1,72 @@
+"""Contract and security regression tests for the connector runtime."""
+import unittest
+
+from integrations.connector_runtime.adapters import ConnectorError, ReadOnlyHttpAdapter
+from integrations.connector_runtime.registry import ConnectorRegistry, RegistryError
+
+
+def manifest(**overrides):
+    row = {
+        "id": "sample-api", "display_name": "Sample API",
+        "adapter": "readonly-http-json", "base_url_env": "API_BASE",
+        "auth_token_env": "API_TOKEN", "allowed_hosts": ["127.0.0.1"],
+        "allowed_paths": ["/health"], "methods": ["GET"],
+        "timeout_seconds": 2, "max_response_bytes": 1024,
+        "enabled": True, "mode": "read-only",
+    }
+    row.update(overrides)
+    return {"schema_version": "1.0.0", "connectors": [row]}
+
+
+class RegistryTests(unittest.TestCase):
+    def test_valid_manifest_loads(self):
+        registry = ConnectorRegistry.from_dict(manifest())
+        self.assertEqual(registry.summary()["count"], 1)
+
+    def test_duplicate_ids_rejected(self):
+        raw = manifest()
+        raw["connectors"].append(dict(raw["connectors"][0]))
+        with self.assertRaisesRegex(RegistryError, "DUPLICATE"):
+            ConnectorRegistry.from_dict(raw)
+
+    def test_write_method_rejected(self):
+        with self.assertRaisesRegex(RegistryError, "WRITE_METHODS"):
+            ConnectorRegistry.from_dict(manifest(methods=["GET", "POST"]))
+
+    def test_unsafe_path_rejected(self):
+        with self.assertRaisesRegex(RegistryError, "INVALID_ALLOWED_PATHS"):
+            ConnectorRegistry.from_dict(manifest(allowed_paths=["/health/../admin"]))
+
+    def test_invalid_timeout_rejected(self):
+        with self.assertRaisesRegex(RegistryError, "INVALID_TIMEOUT"):
+            ConnectorRegistry.from_dict(manifest(timeout_seconds=0))
+
+
+class AdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.spec = ConnectorRegistry.from_dict(manifest()).get("sample-api")
+
+    def test_disabled_connector_fails_closed(self):
+        spec = ConnectorRegistry.from_dict(manifest(enabled=False)).get("sample-api")
+        with self.assertRaisesRegex(ConnectorError, "CONNECTOR_DISABLED"):
+            ReadOnlyHttpAdapter(spec, {"API_BASE": "http://127.0.0.1"}).get_json("/health")
+
+    def test_unlisted_path_rejected(self):
+        with self.assertRaisesRegex(ConnectorError, "PATH_NOT_ALLOWED"):
+            ReadOnlyHttpAdapter(self.spec, {"API_BASE": "http://127.0.0.1"}).get_json("/admin")
+
+    def test_non_loopback_http_rejected(self):
+        with self.assertRaisesRegex(ConnectorError, "HTTPS_REQUIRED"):
+            ReadOnlyHttpAdapter(self.spec, {"API_BASE": "http://example.com"}).get_json("/health")
+
+    def test_host_allowlist_enforced(self):
+        with self.assertRaisesRegex(ConnectorError, "HOST_NOT_ALLOWED"):
+            ReadOnlyHttpAdapter(self.spec, {"API_BASE": "https://example.com"}).get_json("/health")
+
+    def test_url_credentials_rejected(self):
+        with self.assertRaisesRegex(ConnectorError, "INVALID_BASE_URL"):
+            ReadOnlyHttpAdapter(self.spec, {"API_BASE": "https://user:pass@127.0.0.1"}).get_json("/health")
+
+
+if __name__ == "__main__":
+    unittest.main()

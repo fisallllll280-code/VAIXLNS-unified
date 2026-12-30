@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_date": "2026-12-31",
+  "source": "Product Hunt MCP discovery",
+  "status": "DISCOVERED_UNVERIFIED",
+  "warning": "MCP endpoints are maker-supplied listings. Product Hunt does not verify endpoint ownership, security, authentication, or behavior. Do not connect or send credentials until independent validation and approval.",
+  "candidates": [
+    {
+      "name": "CodeRabbit",
+      "role": "AI pull-request review",
+      "endpoint": "https://mcp.coderabbit.ai/",
+      "product_hunt": "https://www.producthunt.com/products/coderabbit",
+      "pricing": "free_options",
+      "open_source": false,
+      "reported_rating": 4.88,
+      "reviews": 16,
+      "works_with": [
+        "GitHub"
+      ],
+      "priority": "P1",
+      "mode": "review_only"
+    },
+    {
+      "name": "OpenQodex",
+      "role": "Open-source AI code review",
+      "endpoint": "https://agents.qodex.ai/mcp",
+      "product_hunt": "https://www.producthunt.com/products/openqodex",
+      "pricing": "unknown",
+      "open_source": true,
+      "reported_rating": 5,
+      "reviews": 3,
+      "works_with": [
+        "GitHub"
+      ],
+      "priority": "P1",
+      "mode": "sandbox_review_only"
+    },
+    {
+      "name": "Polylane",
+      "role": "Issue investigation and proposed fixes using code and observability context",
+      "endpoint": "https://mcp.polylane.com/mcp",
+      "product_hunt": "https://www.producthunt.com/products/polylane",
+      "pricing": "free_options",
+      "open_source": true,
+      "reported_rating": 5,
+      "reviews": 1,
+      "works_with": [
+        "GitHub",
+        "Vercel"
+      ],
+      "priority": "P2",
+      "mode": "read_only_then_propose_pr"
+    },
+    {
+      "name": "Maximem Synap",
+      "role": "Agent memory",
+      "endpoint": "https://synap-mcp.maximem.ai/mcp",
+      "product_hunt": "https://www.producthunt.com/products/maximem-synap",
+      "pricing": "free",
+      "open_source": true,
+      "reported_rating": null,
+      "reviews": 0,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "sandbox_only"
+    },
+    {
+      "name": "beacon.sh",
+      "role": "Open-source memory for coding agents",
+      "endpoint": "https://mcp.beacon.sh",
+      "product_hunt": "https://www.producthunt.com/products/asymptotelabs",
+      "pricing": "unknown",
+      "open_source": true,
+      "reported_rating": 5,
+      "reviews": 1,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "sandbox_only"
+    },
+    {
+      "name": "SurrealDB",
+      "role": "Database/context/memory",
+      "endpoint": "https://mcp.surrealdb.com",
+      "product_hunt": "https://www.producthunt.com/products/surrealdb",
+      "pricing": "free",
+      "open_source": false,
+      "reported_rating": 5,
+      "reviews": 4,
+      "works_with": [],
+      "priority": "P3",
+      "mode": "sandbox_only"
+    },
+    {
+      "name": "Browser Use",
+      "role": "Browser automation for agents",
+      "endpoint": "https://api.browser-use.com/v3/mcp",
+      "product_hunt": "https://www.producthunt.com/products/browser-use",
+      "pricing": "unknown",
+      "open_source": true,
+      "reported_rating": 5,
+      "reviews": 16,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "test_environment_only"
+    },
+    {
+      "name": "Browserbase",
+      "role": "Managed browser infrastructure for agents",
+      "endpoint": "https://mcp.browserbase.com/mcp",
+      "product_hunt": "https://www.producthunt.com/products/browserbase",
+      "pricing": "unknown",
+      "open_source": true,
+      "reported_rating": 5,
+      "reviews": 16,
+      "works_with": [],
+      "priority": "P3",
+      "mode": "test_environment_only"
+    },
+    {
+      "name": "TestMu AI",
+      "role": "Agentic quality engineering and application testing",
+      "endpoint": "https://mcp.lambdatest.com/mcp",
+      "product_hunt": "https://www.producthunt.com/products/lambdatest",
+      "pricing": "free_options",
+      "open_source": false,
+      "reported_rating": 4.73,
+      "reviews": 11,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "test_environment_only"
+    },
+    {
+      "name": "Grafana",
+      "role": "Metrics, dashboards and observability",
+      "endpoint": "https://mcp.grafana.com/mcp",
+      "product_hunt": "https://www.producthunt.com/products/grafana",
+      "pricing": "free_options",
+      "open_source": false,
+      "reported_rating": 4.96,
+      "reviews": 24,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "read_only"
+    },
+    {
+      "name": "Better Stack",
+      "role": "Logs, monitoring and incident workflows",
+      "endpoint": "https://mcp.betterstack.com",
+      "product_hunt": "https://www.producthunt.com/products/better-stack",
+      "pricing": "free_options",
+      "open_source": false,
+      "reported_rating": 4.92,
+      "reviews": 12,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "read_only"
+    },
+    {
+      "name": "Datadog",
+      "role": "Cloud monitoring and security telemetry",
+      "endpoint": "https://mcp.datadoghq.com/v1/mcp",
+      "product_hunt": "https://www.producthunt.com/products/datadog-inc",
+      "pricing": "unknown",
+      "open_source": false,
+      "reported_rating": 5,
+      "reviews": 17,
+      "works_with": [],
+      "priority": "P3",
+      "mode": "read_only"
+    },
+    {
+      "name": "Prisma",
+      "role": "TypeScript database and data tooling",
+      "endpoint": "https://mcp.prisma.io/mcp",
+      "product_hunt": "https://www.producthunt.com/products/prisma-data",
+      "pricing": "free_options",
+      "open_source": false,
+      "reported_rating": 4.98,
+      "reviews": 40,
+      "works_with": [],
+      "priority": "P2",
+      "mode": "sandbox_schema_read_only"
+    },
+    {
+      "name": "Appwrite",
+      "role": "Backend services for apps and agents",
+      "endpoint": "https://mcp.appwrite.io/",
+      "product_hunt": "https://www.producthunt.com/products/appwrite",
+      "pricing": "free",
+      "open_source": true,
+      "reported_rating": 4.68,
+      "reviews": 31,
+      "works_with": [
+        "Vercel"
+      ],
+      "priority": "P3",
+      "mode": "sandbox_only"
+    },
+    {
+      "name": "Whalesync",
+      "role": "Data synchronization across tools",
+      "endpoint": "https://api.whalesync.com/mcp",
+      "product_hunt": "https://www.producthunt.com/products/whalesync",
+      "pricing": "free_options",
+      "open_source": false,
+      "reported_rating": 4.89,
+      "reviews": 9,
+      "works_with": [
+        "Supabase",
+        "Notion"
+      ],
+      "priority": "P3",
+      "mode": "sandbox_only"
+    }
+  ]
+}

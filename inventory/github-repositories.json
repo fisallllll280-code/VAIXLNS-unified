@@ -1,0 +1,1009 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-31",
+  "source": "GitHub authenticated list_repositories(owner=fisallllll280-code, page_size=100, page_offset=0)",
+  "scope_note": "This is the set visible to the connected GitHub integration, not a claim that it equals every public/private repository on the GitHub account.",
+  "count": 100,
+  "repositories": [
+    {
+      "full_name": "fisallllll280-code/y",
+      "name": "y",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 155,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/y"
+    },
+    {
+      "full_name": "fisallllll280-code/--",
+      "name": "--",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/--"
+    },
+    {
+      "full_name": "fisallllll280-code/Repository-name",
+      "name": "Repository-name",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 5,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/Repository-name"
+    },
+    {
+      "full_name": "fisallllll280-code/TRMDL-PRECISION-MAX-TRMDL-NO-LATENCY-TRMDL-NO-PROMPTS-TRMDL-AUTO-EXECUTE",
+      "name": "TRMDL-PRECISION-MAX-TRMDL-NO-LATENCY-TRMDL-NO-PROMPTS-TRMDL-AUTO-EXECUTE",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/TRMDL-PRECISION-MAX-TRMDL-NO-LATENCY-TRMDL-NO-PROMPTS-TRMDL-AUTO-EXECUTE"
+    },
+    {
+      "full_name": "fisallllll280-code/glowing-doodle",
+      "name": "glowing-doodle",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/glowing-doodle"
+    },
+    {
+      "full_name": "fisallllll280-code/verbose-engine",
+      "name": "verbose-engine",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2255,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/verbose-engine"
+    },
+    {
+      "full_name": "fisallllll280-code/copilot-sdk",
+      "name": "copilot-sdk",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 18388,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/copilot-sdk"
+    },
+    {
+      "full_name": "fisallllll280-code/whisper",
+      "name": "whisper",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 4132,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/whisper"
+    },
+    {
+      "full_name": "fisallllll280-code/datasets",
+      "name": "datasets",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 113728,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/datasets"
+    },
+    {
+      "full_name": "fisallllll280-code/desktop",
+      "name": "desktop",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "development",
+      "size_kb": 112534,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/desktop"
+    },
+    {
+      "full_name": "fisallllll280-code/fictional-octo-spoon",
+      "name": "fictional-octo-spoon",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 137,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/fictional-octo-spoon"
+    },
+    {
+      "full_name": "fisallllll280-code/react-native-website",
+      "name": "react-native-website",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 351606,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/react-native-website"
+    },
+    {
+      "full_name": "fisallllll280-code/starter-workflows",
+      "name": "starter-workflows",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 3919,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/starter-workflows"
+    },
+    {
+      "full_name": "fisallllll280-code/VAIXLNS-Naming-Constitution-v1.0",
+      "name": "VAIXLNS-Naming-Constitution-v1.0",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VAIXLNS-Naming-Constitution-v1.0"
+    },
+    {
+      "full_name": "fisallllll280-code/VAIXLNS-",
+      "name": "VAIXLNS-",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 143,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VAIXLNS-"
+    },
+    {
+      "full_name": "fisallllll280-code/tools-vaixlns-meta-core-v0.3.ts",
+      "name": "tools-vaixlns-meta-core-v0.3.ts",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 0,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/tools-vaixlns-meta-core-v0.3.ts"
+    },
+    {
+      "full_name": "fisallllll280-code/pylance-release",
+      "name": "pylance-release",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 15948,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/pylance-release"
+    },
+    {
+      "full_name": "fisallllll280-code/fisallll280-gmail.com",
+      "name": "fisallll280-gmail.com",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 0,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/fisallll280-gmail.com"
+    },
+    {
+      "full_name": "fisallllll280-code/src-main.rs",
+      "name": "src-main.rs",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 0,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/src-main.rs"
+    },
+    {
+      "full_name": "fisallllll280-code/stunning-chainsaw",
+      "name": "stunning-chainsaw",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 4,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/stunning-chainsaw"
+    },
+    {
+      "full_name": "fisallllll280-code/legendary-octo-fiesta",
+      "name": "legendary-octo-fiesta",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/legendary-octo-fiesta"
+    },
+    {
+      "full_name": "fisallllll280-code/fluffy-chainsaw",
+      "name": "fluffy-chainsaw",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/fluffy-chainsaw"
+    },
+    {
+      "full_name": "fisallllll280-code/fuzzy-octo-winner",
+      "name": "fuzzy-octo-winner",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 4,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/fuzzy-octo-winner"
+    },
+    {
+      "full_name": "fisallllll280-code/-",
+      "name": "-",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 21,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/-"
+    },
+    {
+      "full_name": "fisallllll280-code/redesigned-invention",
+      "name": "redesigned-invention",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 9,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/redesigned-invention"
+    },
+    {
+      "full_name": "fisallllll280-code/New-Action",
+      "name": "New-Action",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 128,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/New-Action"
+    },
+    {
+      "full_name": "fisallllll280-code/friendly-engine",
+      "name": "friendly-engine",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 4,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/friendly-engine"
+    },
+    {
+      "full_name": "fisallllll280-code/Pumpkin",
+      "name": "Pumpkin",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "master",
+      "size_kb": 157778,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/Pumpkin"
+    },
+    {
+      "full_name": "fisallllll280-code/reimagined-garbanzo",
+      "name": "reimagined-garbanzo",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 3,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/reimagined-garbanzo"
+    },
+    {
+      "full_name": "fisallllll280-code/VAIXLNS",
+      "name": "VAIXLNS",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 3153,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/VAIXLNS"
+    },
+    {
+      "full_name": "fisallllll280-code/VX_EXECUTION_BUILD_CONTRACT_V0_1.yaml",
+      "name": "VX_EXECUTION_BUILD_CONTRACT_V0_1.yaml",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VX_EXECUTION_BUILD_CONTRACT_V0_1.yaml"
+    },
+    {
+      "full_name": "fisallllll280-code/VX50_COMPLETE_BUILD",
+      "name": "VX50_COMPLETE_BUILD",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 355,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VX50_COMPLETE_BUILD"
+    },
+    {
+      "full_name": "fisallllll280-code/VAIXLNS-Intent-to-Reality",
+      "name": "VAIXLNS-Intent-to-Reality",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 16,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VAIXLNS-Intent-to-Reality"
+    },
+    {
+      "full_name": "fisallllll280-code/VAIXLNS_OPERATIONAL_ASSURANCE.md",
+      "name": "VAIXLNS_OPERATIONAL_ASSURANCE.md",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "VAIXLNS",
+      "size_kb": 15,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VAIXLNS_OPERATIONAL_ASSURANCE.md"
+    },
+    {
+      "full_name": "fisallllll280-code/vaixlns-core",
+      "name": "vaixlns-core",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 31,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/vaixlns-core"
+    },
+    {
+      "full_name": "fisallllll280-code/vaixlns-csd-kernel",
+      "name": "vaixlns-csd-kernel",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 23,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/vaixlns-csd-kernel"
+    },
+    {
+      "full_name": "fisallllll280-code/VAIXLNS-unified",
+      "name": "VAIXLNS-unified",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1034,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/VAIXLNS-unified"
+    },
+    {
+      "full_name": "fisallllll280-code/VX-runtime",
+      "name": "VX-runtime",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 375,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/VX-runtime"
+    },
+    {
+      "full_name": "fisallllll280-code/NEXENT",
+      "name": "NEXENT",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 553,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/NEXENT"
+    },
+    {
+      "full_name": "fisallllll280-code/tunnel-client",
+      "name": "tunnel-client",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "master",
+      "size_kb": 6239,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/tunnel-client"
+    },
+    {
+      "full_name": "fisallllll280-code/NATIONAL-",
+      "name": "NATIONAL-",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 13,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/NATIONAL-"
+    },
+    {
+      "full_name": "fisallllll280-code/NAXLNS",
+      "name": "NAXLNS",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 101,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/NAXLNS"
+    },
+    {
+      "full_name": "fisallllll280-code/joke-generator",
+      "name": "joke-generator",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 0,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/joke-generator"
+    },
+    {
+      "full_name": "fisallllll280-code/learn",
+      "name": "learn",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1228,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/learn"
+    },
+    {
+      "full_name": "fisallllll280-code/vscode-docs",
+      "name": "vscode-docs",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 307221,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/vscode-docs"
+    },
+    {
+      "full_name": "fisallllll280-code/-VAIXLNS",
+      "name": "-VAIXLNS",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 150,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/-VAIXLNS"
+    },
+    {
+      "full_name": "fisallllll280-code/vaixlns-nexent-vx",
+      "name": "vaixlns-nexent-vx",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 153,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/vaixlns-nexent-vx"
+    },
+    {
+      "full_name": "fisallllll280-code/weather-dashboard",
+      "name": "weather-dashboard",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 19,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/weather-dashboard"
+    },
+    {
+      "full_name": "fisallllll280-code/vx-financial-kernel",
+      "name": "vx-financial-kernel",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 44,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/vx-financial-kernel"
+    },
+    {
+      "full_name": "fisallllll280-code/vx-agents-system",
+      "name": "vx-agents-system",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 0,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/vx-agents-system"
+    },
+    {
+      "full_name": "fisallllll280-code/vx-agents-fabric",
+      "name": "vx-agents-fabric",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 277,
+      "code_search_indexed": true,
+      "url": "https://github.com/fisallllll280-code/vx-agents-fabric"
+    },
+    {
+      "full_name": "fisallllll280-code/quickstart-resources",
+      "name": "quickstart-resources",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 16228,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/quickstart-resources"
+    },
+    {
+      "full_name": "fisallllll280-code/explore",
+      "name": "explore",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 73632,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/explore"
+    },
+    {
+      "full_name": "fisallllll280-code/docs",
+      "name": "docs",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2366526,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/docs"
+    },
+    {
+      "full_name": "fisallllll280-code/distribution-ios",
+      "name": "distribution-ios",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 70,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/distribution-ios"
+    },
+    {
+      "full_name": "fisallllll280-code/dev-analytics-affiliation",
+      "name": "dev-analytics-affiliation",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "master",
+      "size_kb": 3969,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/dev-analytics-affiliation"
+    },
+    {
+      "full_name": "fisallllll280-code/ares",
+      "name": "ares",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 29719,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/ares"
+    },
+    {
+      "full_name": "fisallllll280-code/magpie",
+      "name": "magpie",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 259276,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/magpie"
+    },
+    {
+      "full_name": "fisallllll280-code/consequencebench",
+      "name": "consequencebench",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 632,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/consequencebench"
+    },
+    {
+      "full_name": "fisallllll280-code/archify",
+      "name": "archify",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 6452,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/archify"
+    },
+    {
+      "full_name": "fisallllll280-code/oh-my-hermes",
+      "name": "oh-my-hermes",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 308275,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/oh-my-hermes"
+    },
+    {
+      "full_name": "fisallllll280-code/scancode-toolkit",
+      "name": "scancode-toolkit",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "develop",
+      "size_kb": 712977,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/scancode-toolkit"
+    },
+    {
+      "full_name": "fisallllll280-code/optio",
+      "name": "optio",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 38359,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/optio"
+    },
+    {
+      "full_name": "fisallllll280-code/langgraph",
+      "name": "langgraph",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 532046,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/langgraph"
+    },
+    {
+      "full_name": "fisallllll280-code/temporal",
+      "name": "temporal",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 175159,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/temporal"
+    },
+    {
+      "full_name": "fisallllll280-code/openhands",
+      "name": "openhands",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 596917,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/openhands"
+    },
+    {
+      "full_name": "fisallllll280-code/opensymphony",
+      "name": "opensymphony",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 37692,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/opensymphony"
+    },
+    {
+      "full_name": "fisallllll280-code/software-agent-sdk",
+      "name": "software-agent-sdk",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 63123,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/software-agent-sdk"
+    },
+    {
+      "full_name": "fisallllll280-code/browser-use",
+      "name": "browser-use",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 38330,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/browser-use"
+    },
+    {
+      "full_name": "fisallllll280-code/openai-apps-sdk-examples",
+      "name": "openai-apps-sdk-examples",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 13286,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/openai-apps-sdk-examples"
+    },
+    {
+      "full_name": "fisallllll280-code/containarium",
+      "name": "containarium",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 34336,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/containarium"
+    },
+    {
+      "full_name": "fisallllll280-code/selfhostdesktopmcp",
+      "name": "selfhostdesktopmcp",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 153,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/selfhostdesktopmcp"
+    },
+    {
+      "full_name": "fisallllll280-code/obliteratus",
+      "name": "obliteratus",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 40637,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/obliteratus"
+    },
+    {
+      "full_name": "fisallllll280-code/rasuwa-flood-bulletin",
+      "name": "rasuwa-flood-bulletin",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 128131,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/rasuwa-flood-bulletin"
+    },
+    {
+      "full_name": "fisallllll280-code/openai-cookbook",
+      "name": "openai-cookbook",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 999714,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/openai-cookbook"
+    },
+    {
+      "full_name": "fisallllll280-code/valuelens-for-microsoft-copilot",
+      "name": "valuelens-for-microsoft-copilot",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 348513,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/valuelens-for-microsoft-copilot"
+    },
+    {
+      "full_name": "fisallllll280-code/datahub-app-for-microsoft-copilot-agents-cowork-and-autopilots",
+      "name": "datahub-app-for-microsoft-copilot-agents-cowork-and-autopilots",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 154639,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/datahub-app-for-microsoft-copilot-agents-cowork-and-autopilots"
+    },
+    {
+      "full_name": "fisallllll280-code/tree-sitter",
+      "name": "tree-sitter",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "master",
+      "size_kb": 24150,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/tree-sitter"
+    },
+    {
+      "full_name": "fisallllll280-code/obsidian-skills",
+      "name": "obsidian-skills",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 44,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/obsidian-skills"
+    },
+    {
+      "full_name": "fisallllll280-code/only-hiring",
+      "name": "only-hiring",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 636,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/only-hiring"
+    },
+    {
+      "full_name": "fisallllll280-code/cli",
+      "name": "cli",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "trunk",
+      "size_kb": 83265,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/cli"
+    },
+    {
+      "full_name": "fisallllll280-code/aspnetcore",
+      "name": "aspnetcore",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 413381,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/aspnetcore"
+    },
+    {
+      "full_name": "fisallllll280-code/VLNS-VX-ACTIVATION-BRIDGE",
+      "name": "VLNS-VX-ACTIVATION-BRIDGE",
+      "visibility": "private",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 0,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/VLNS-VX-ACTIVATION-BRIDGE"
+    },
+    {
+      "full_name": "fisallllll280-code/node",
+      "name": "node",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1692148,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/node"
+    },
+    {
+      "full_name": "fisallllll280-code/cua",
+      "name": "cua",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 724303,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/cua"
+    },
+    {
+      "full_name": "fisallllll280-code/roadmap",
+      "name": "roadmap",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 51,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/roadmap"
+    },
+    {
+      "full_name": "fisallllll280-code/firecracker",
+      "name": "firecracker",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 44527,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/firecracker"
+    },
+    {
+      "full_name": "fisallllll280-code/windmill",
+      "name": "windmill",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 565605,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/windmill"
+    },
+    {
+      "full_name": "fisallllll280-code/playwright-mcp",
+      "name": "playwright-mcp",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 1974,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/playwright-mcp"
+    },
+    {
+      "full_name": "fisallllll280-code/goose",
+      "name": "goose",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 992612,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/goose"
+    },
+    {
+      "full_name": "fisallllll280-code/awesome-rea",
+      "name": "awesome-rea",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 54062,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/awesome-rea"
+    },
+    {
+      "full_name": "fisallllll280-code/yara",
+      "name": "yara",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "master",
+      "size_kb": 24478,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/yara"
+    },
+    {
+      "full_name": "fisallllll280-code/spec-kit",
+      "name": "spec-kit",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 22439,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/spec-kit"
+    },
+    {
+      "full_name": "fisallllll280-code/the-book-of-secret-knowledge",
+      "name": "the-book-of-secret-knowledge",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "master",
+      "size_kb": 1748,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/the-book-of-secret-knowledge"
+    },
+    {
+      "full_name": "fisallllll280-code/fcc",
+      "name": "fcc",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 3846,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/fcc"
+    },
+    {
+      "full_name": "fisallllll280-code/server",
+      "name": "server",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 78,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/server"
+    },
+    {
+      "full_name": "fisallllll280-code/free-claude-code",
+      "name": "free-claude-code",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 2977,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/free-claude-code"
+    },
+    {
+      "full_name": "fisallllll280-code/Scrapling",
+      "name": "Scrapling",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 16312,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/Scrapling"
+    },
+    {
+      "full_name": "fisallllll280-code/claude-mem",
+      "name": "claude-mem",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 834094,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/claude-mem"
+    },
+    {
+      "full_name": "fisallllll280-code/worktrunk",
+      "name": "worktrunk",
+      "visibility": "public",
+      "archived": false,
+      "default_branch": "main",
+      "size_kb": 63230,
+      "code_search_indexed": false,
+      "url": "https://github.com/fisallllll280-code/worktrunk"
+    }
+  ]
+}
