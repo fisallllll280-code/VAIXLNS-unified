@@ -162,3 +162,14 @@ def test_initialize_vault_preserves_existing_user_note(tmp_path):
     result = initialize_vault(root)
     assert result["preserved"] == ["notes/VAIXLNS_HOME.md"]
     assert existing.read_text(encoding="utf-8") == "my existing note"
+
+
+def test_skill_drafts_are_included_in_note_graph(tmp_path):
+    gateway = KnowledgeVaultAgentGateway(make_vault(tmp_path))
+    result = gateway.dispatch({
+        "operation": "create_skill_draft", "name": "Linked Skill",
+        "purpose": "Demonstrate graph inclusion.", "steps": ["Review evidence"],
+        "source_refs": [],
+    })
+    index = gateway.vault.build_index()
+    assert result["path"] in index.notes
