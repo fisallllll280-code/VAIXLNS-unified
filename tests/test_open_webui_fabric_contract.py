@@ -34,10 +34,17 @@ class OpenWebUIContractTests(unittest.TestCase):
 
     def test_sensitive_execution_surfaces_disabled_by_default(self):
         security = self.contract["security"]
-        self.assertFalse(security["plugins_enabled"])
+        self.assertTrue(security["plugins_enabled"])
+        self.assertTrue(security["external_mcp_server_enabled"])
+        self.assertFalse(security["workspace_python_tools_enabled"])
+        self.assertFalse(security["functions_enabled"])
         self.assertFalse(security["code_execution_enabled"])
         self.assertFalse(security["code_interpreter_enabled"])
-        self.assertIn('ENABLE_PLUGINS: "false"', self.compose)
+        self.assertIn('ENABLE_PLUGINS: "true"', self.compose)
+        self.assertIn('ENABLE_TOOL_SERVERS: "true"', self.compose)
+        self.assertIn('ENABLE_TOOLS: "false"', self.compose)
+        self.assertIn('ENABLE_FUNCTIONS: "false"', self.compose)
+        self.assertIn('TOOL_SERVER_CONNECTIONS:', self.compose)
         self.assertIn('ENABLE_CODE_EXECUTION: "false"', self.compose)
         self.assertIn('ENABLE_CODE_INTERPRETER: "false"', self.compose)
         self.assertIn('ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS: "false"', self.compose)
