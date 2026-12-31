@@ -1,0 +1,80 @@
+name: vaixlns-local-ai-fabric
+
+services:
+  ollama:
+    image: ${OLLAMA_IMAGE:?Set OLLAMA_IMAGE to a verified immutable digest in .env}
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - ai_internal
+    # Deliberately do not publish Ollama's API port to the host or LAN.
+
+  vx-gateway:
+    build:
+      context: ../..
+      dockerfile: infra/vx_gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      VX_OLLAMA_URL: http://ollama:11434
+      VX_OLLAMA_MODEL: ${VX_OLLAMA_MODEL:?Set an installed, admitted Ollama model in .env}
+      VX_GATEWAY_API_KEY: ${VX_GATEWAY_API_KEY:?Generate a unique gateway key in .env}
+      VX_LEDGER_PATH: /data/vx-gateway.sqlite3
+      VX_QUEUE_LIMIT: ${VX_QUEUE_LIMIT:-8}
+      VX_REQUEST_TIMEOUT_SECONDS: ${VX_REQUEST_TIMEOUT_SECONDS:-90}
+      VX_RETRIES: ${VX_RETRIES:-1}
+      VX_GITHUB_OWNER: fisallllll280-code
+      VX_GITHUB_REPO: VAIXLNS-unified
+    volumes:
+      - vx_gateway_data:/data
+    networks:
+      - ai_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  open-webui:
+    image: ${OPEN_WEBUI_IMAGE:?Set OPEN_WEBUI_IMAGE to a verified immutable digest in .env}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      vx-gateway:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${OPEN_WEBUI_PORT:-3000}:8080"
+    environment:
+      OPENAI_API_BASE_URL: http://vx-gateway:8000/v1
+      OPENAI_API_KEY: ${VX_GATEWAY_API_KEY:?Set VX_GATEWAY_API_KEY in .env}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+      WEBUI_AUTH: "true"
+      ENABLE_SIGNUP: "false"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_PERSISTENT_CONFIG: "false"
+      # Enable only the external MCP server transport; keep user Python tools and functions off.
+      ENABLE_PLUGINS: "true"
+      ENABLE_TOOL_SERVERS: "true"
+      ENABLE_TOOLS: "false"
+      ENABLE_FUNCTIONS: "false"
+      TOOL_SERVER_CONNECTIONS: >-
+        [{"type":"mcp","url":"http://vx-gateway:8000/mcp","spec_type":"url","spec":"","path":"openapi.json","auth_type":"bearer","key":"${VX_GATEWAY_API_KEY}","info":{"id":"vxgh","name":"VX GitHub Read-only","description":"Policy-governed read-only access to VAIXLNS-unified source files."}}]
+      ENABLE_CODE_EXECUTION: "false"
+      ENABLE_CODE_INTERPRETER: "false"
+      ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS: "false"
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - open_webui_data:/app/backend/data
+    networks:
+      - ai_internal
+
+networks:
+  ai_internal:
+    driver: bridge
+
+volumes:
+  ollama_models:
+  open_webui_data:
+  vx_gateway_data:

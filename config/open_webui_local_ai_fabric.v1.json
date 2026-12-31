@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "contract_id": "VAIXLNS-LOCAL-AI-FABRIC-001",
+  "status": "SANDBOX_FOUNDATION_NOT_GOVERNED_RUNTIME",
+  "interface": {
+    "product": "Open WebUI",
+    "role": "self_hosted_user_interface",
+    "license_review_required": true,
+    "branding_must_be_preserved": true
+  },
+  "runtime": {
+    "model_server": "Ollama",
+    "transport": "private_docker_network",
+    "ollama_host_port_published": false,
+    "open_webui_host_bind": "127.0.0.1",
+    "persistent_volumes": [
+      "open_webui_data",
+      "ollama_models"
+    ],
+    "image_policy": "immutable_digest_required"
+  },
+  "security": {
+    "authentication_required": true,
+    "public_signup": false,
+    "default_new_user_role": "pending",
+    "plugins_enabled": true,
+    "code_execution_enabled": false,
+    "code_interpreter_enabled": false,
+    "automatic_dependency_installation": false,
+    "secrets_in_repository": false,
+    "remote_access_requires_private_access_layer_and_tls": true,
+    "external_mcp_server_enabled": true,
+    "workspace_python_tools_enabled": false,
+    "functions_enabled": false
+  },
+  "governance": {
+    "default_admission": "sandbox_only",
+    "sensitive_data_allowed": false,
+    "direct_ollama_calls_bypass_vx_audit_gateway": true,
+    "production_enablement": "blocked_until_vx_openai_compatible_gateway_and_audit_path_are_verified",
+    "canonical_promotion": "forbidden_without_proof_and_authority_receipt"
+  },
+  "acceptance_gates": [
+    "image_digest_verified",
+    "authentication_and_admin_bootstrap_verified",
+    "signup_disabled_verified",
+    "ollama_not_host_published",
+    "host_bind_loopback_verified",
+    "tool_and_code_execution_disabled",
+    "volume_persistence_verified",
+    "offline_model_inference_verified",
+    "secret_scan_passed",
+    "vx_gateway_audit_and_policy_path_verified"
+  ]
+}
