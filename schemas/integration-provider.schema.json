@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaixlns.dev/schemas/integration-provider.schema.json",
+  "title": "VAIXLNS Integration Provider",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "provider_id",
+    "display_name",
+    "category",
+    "lifecycle_state",
+    "adapter",
+    "capabilities",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "provider_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": [
+        "source_control",
+        "database",
+        "deployment",
+        "automation",
+        "research",
+        "knowledge",
+        "commerce",
+        "model_provider",
+        "operating_system",
+        "other",
+        "agent_runtime"
+      ]
+    },
+    "lifecycle_state": {
+      "enum": [
+        "DISCOVERED",
+        "CONFIGURED",
+        "CONNECTED",
+        "OPERATIONAL",
+        "VERIFIED",
+        "CANONICAL",
+        "DEGRADED",
+        "REVOKED"
+      ]
+    },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "implementation_state",
+        "contract_version"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "mcp",
+            "https_api",
+            "sdk",
+            "cli",
+            "native",
+            "manual"
+          ]
+        },
+        "implementation_state": {
+          "enum": [
+            "not_started",
+            "scaffolded",
+            "implemented",
+            "tested",
+            "verified"
+          ]
+        },
+        "contract_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entrypoint": {
+          "type": "string"
+        },
+        "runtime_targets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "capability_id",
+          "access_mode",
+          "status"
+        ],
+        "properties": {
+          "capability_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,95}$"
+          },
+          "access_mode": {
+            "enum": [
+              "read_only",
+              "idempotent_write",
+              "non_idempotent_write",
+              "irreversible_external"
+            ]
+          },
+          "status": {
+            "enum": [
+              "discovered",
+              "configured",
+              "connected",
+              "operational",
+              "verified",
+              "disabled"
+            ]
+          },
+          "approval_required": {
+            "type": "boolean",
+            "default": true
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auth_mode": {
+          "enum": [
+            "oauth",
+            "service_identity",
+            "managed_connector",
+            "none",
+            "unknown"
+          ]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "secret_reference": {
+          "type": "string",
+          "description": "Secret-manager reference only; never a secret value."
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "last_checked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "healthy",
+            "degraded",
+            "unavailable"
+          ]
+        },
+        "evidence_ref": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovery_source",
+        "verified",
+        "references"
+      ],
+      "properties": {
+        "discovery_source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "discovered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verified": {
+          "const": false
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "promotion_receipt": {
+          "type": "string"
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

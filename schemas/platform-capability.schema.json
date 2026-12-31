@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaixlns.local/schemas/platform-capability.schema.json",
+  "title": "VAIXLNS Unified Product Platform Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "registry_id",
+    "state",
+    "default_policy",
+    "capability_suites",
+    "shared_services",
+    "release_constraints"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "registry_id": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "proposed",
+        "implemented",
+        "tested",
+        "verified",
+        "canonical"
+      ]
+    },
+    "default_policy": {
+      "const": "deny"
+    },
+    "capability_suites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "suite_id",
+          "source_product",
+          "purpose",
+          "capabilities",
+          "integration_state"
+        ],
+        "properties": {
+          "suite_id": {
+            "type": "string"
+          },
+          "source_product": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "integration_state": {
+            "enum": [
+              "PROPOSED",
+              "DISCOVERED",
+              "CONFIGURED",
+              "CONNECTED",
+              "OPERATIONAL",
+              "VERIFIED",
+              "CANONICAL"
+            ]
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "state",
+                "mode",
+                "approval_required"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "specified",
+                    "implemented",
+                    "tested",
+                    "verified",
+                    "canonical"
+                  ]
+                },
+                "mode": {
+                  "enum": [
+                    "read",
+                    "write",
+                    "read_write",
+                    "external_write",
+                    "secret_write"
+                  ]
+                },
+                "approval_required": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "shared_services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "release_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

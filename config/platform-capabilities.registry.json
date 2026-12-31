@@ -1,0 +1,235 @@
+{
+  "schema_version": "1.0",
+  "registry_id": "VAIXLNS-UNIFIED-PRODUCT-PLATFORM-001",
+  "state": "proposed",
+  "default_policy": "deny",
+  "capability_suites": [
+    {
+      "suite_id": "vercel-platform",
+      "source_product": "Vercel",
+      "purpose": "Deployment and hosting control plane",
+      "capabilities": [
+        {
+          "id": "projects.read",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "deployments.preview",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": true
+        },
+        {
+          "id": "deployments.promote",
+          "state": "specified",
+          "mode": "external_write",
+          "approval_required": true
+        },
+        {
+          "id": "domains.manage",
+          "state": "specified",
+          "mode": "external_write",
+          "approval_required": true
+        },
+        {
+          "id": "logs.read",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "environment.secrets.manage",
+          "state": "specified",
+          "mode": "secret_write",
+          "approval_required": true
+        }
+      ],
+      "integration_state": "DISCOVERED"
+    },
+    {
+      "suite_id": "floot-app-factory",
+      "source_product": "Floot",
+      "purpose": "Visual and code-driven application creation lifecycle",
+      "capabilities": [
+        {
+          "id": "apps.specify",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": false
+        },
+        {
+          "id": "apps.scaffold",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": false
+        },
+        {
+          "id": "apps.components.manage",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": false
+        },
+        {
+          "id": "apps.backend.manage",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": true
+        },
+        {
+          "id": "apps.test",
+          "state": "specified",
+          "mode": "read_write",
+          "approval_required": false
+        },
+        {
+          "id": "apps.preview",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "apps.publish",
+          "state": "specified",
+          "mode": "external_write",
+          "approval_required": true
+        }
+      ],
+      "integration_state": "DISCOVERED"
+    },
+    {
+      "suite_id": "notion-knowledge",
+      "source_product": "Notion",
+      "purpose": "Knowledge workspace, structured documents, databases and synchronization",
+      "capabilities": [
+        {
+          "id": "pages.search",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "pages.read",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "pages.create_update",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": true
+        },
+        {
+          "id": "databases.query",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "databases.update",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": true
+        },
+        {
+          "id": "knowledge.sync",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": true
+        }
+      ],
+      "integration_state": "DISCOVERED"
+    },
+    {
+      "suite_id": "product-hunt-intelligence",
+      "source_product": "Product Hunt",
+      "purpose": "Product discovery, market intelligence, comparisons and launch preparation",
+      "capabilities": [
+        {
+          "id": "products.discover",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "products.compare",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "market.signals.analyze",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "launch.prepare",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": false
+        },
+        {
+          "id": "launch.submit",
+          "state": "specified",
+          "mode": "external_write",
+          "approval_required": true
+        }
+      ],
+      "integration_state": "DISCOVERED"
+    },
+    {
+      "suite_id": "website-intelligence",
+      "source_product": "VAIXLNS native",
+      "purpose": "Authorized website capture, offline snapshots and interface reconstruction",
+      "capabilities": [
+        {
+          "id": "website.capture",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "website.assets.archive",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": false
+        },
+        {
+          "id": "website.structure.analyze",
+          "state": "specified",
+          "mode": "read",
+          "approval_required": false
+        },
+        {
+          "id": "website.ui.reconstruct",
+          "state": "specified",
+          "mode": "write",
+          "approval_required": true
+        }
+      ],
+      "integration_state": "PROPOSED"
+    }
+  ],
+  "shared_services": [
+    "identity-and-access",
+    "capability-policy-gate",
+    "workspace-and-project-graph",
+    "workflow-orchestrator",
+    "append-only-evidence-ledger",
+    "unified-search",
+    "audit-and-observability",
+    "secrets-vault-boundary",
+    "approval-center",
+    "cross-platform-runtime-adapters"
+  ],
+  "release_constraints": [
+    "No provider is operational until live connection and contract tests are evidenced.",
+    "External writes, publishing, domain changes, launches and secret mutations require explicit approval.",
+    "Never copy private account content or bypass authentication and access controls.",
+    "Website reconstruction is limited to authorized and lawfully reusable material.",
+    "Provider adapters are replaceable; VAIXLNS owns policy, workflow, evidence and promotion authority."
+  ]
+}
