@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import asyncio, base64, hashlib, json, os, re, secrets, time, urllib.error, urllib.parse, urllib.request, uuid
+import asyncio, base64, hashlib, hmac, json, os, re, secrets, time, urllib.parse, urllib.request, uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,21 @@ GITHUB_OWNER = os.getenv("VX_GITHUB_OWNER", "fisallllll280-code")
 GITHUB_REPO = os.getenv("VX_GITHUB_REPO", "VAIXLNS-unified")
 GITHUB_ALLOWED = (GITHUB_OWNER, GITHUB_REPO)
 GITHUB_TOOL = "github.read_file"
+POLICY_PATH = Path(os.getenv("VX_GATEWAY_POLICY_PATH", str(Path(__file__).resolve().parents[2] / "config" / "vx_gateway_policy.v1.json")))
+POLICY = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+TOOL_POLICY = next((x for x in POLICY.get("tools", []) if x.get("name") == GITHUB_TOOL), {})
+MODEL_POLICY = next((x for x in POLICY.get("models", []) if x.get("provider") == "ollama"), {})
+
+def policy_allows_model(model: str) -> bool:
+    env_name = MODEL_POLICY.get("id_source")
+    return bool(POLICY.get("default_decision") == "DENY" and MODEL_POLICY.get("enabled") is True
+                and env_name and os.getenv(env_name, MODEL) == model and model)
+
+def policy_allows_tool(name: str) -> bool:
+    item = next((x for x in POLICY.get("tools", []) if x.get("name") == name), None)
+    return bool(POLICY.get("default_decision") == "DENY" and item and item.get("enabled") is True
+                and item.get("operation") == "read" and item.get("repository") == f"{GITHUB_OWNER}/{GITHUB_REPO}")
+
 TOOL_DEF = [{
     "type": "function",
     "function": {
@@ -62,14 +77,38 @@ def auth_ok(value: str | None) -> bool:
     candidate = value[7:].encode()
     return secrets.compare_digest(candidate, API_KEY.encode())
 
-def scoped_grant(execution_id: str, capability: str, ttl: int = 60) -> dict[str, Any]:
-    # Ephemeral per-execution grant: exact capability, exact execution, short expiry.
-    return {"execution_id": execution_id, "capability": capability, "expires_at": int(time.time()) + ttl}
+def scoped_grant(execution_id: str, capability: str, ttl: int | None = None) -> dict[str, Any]:
+    # Only policy-admitted capabilities can receive a short-lived, execution-bound grant.
+    if capability == "model:ollama":
+        if not policy_allows_model(MODEL):
+            raise PermissionError("MODEL_NOT_ADMITTED")
+        ttl = min(ttl or 60, 60)
+    elif capability == f"tool:{GITHUB_TOOL}":
+        if not policy_allows_tool(GITHUB_TOOL):
+            raise PermissionError("TOOL_NOT_ADMITTED")
+        ttl = min(ttl or int(TOOL_POLICY.get("grant_ttl_seconds", 60)), 60)
+    else:
+        raise PermissionError("CAPABILITY_NOT_ADMITTED")
+    grant = {"execution_id": execution_id, "capability": capability, "expires_at": int(time.time()) + ttl}
+    grant["signature"] = hmac.new(API_KEY.encode(), digest(grant).encode(), hashlib.sha256).hexdigest()
+    return grant
 
 def grant_valid(grant: dict[str, Any], execution_id: str, capability: str) -> bool:
-    return grant.get("execution_id") == execution_id and grant.get("capability") == capability and int(grant.get("expires_at", 0)) > int(time.time())
+    if not isinstance(grant, dict) or not API_KEY:
+        return False
+    unsigned = {k: v for k, v in grant.items() if k != "signature"}
+    expected = hmac.new(API_KEY.encode(), digest(unsigned).encode(), hashlib.sha256).hexdigest()
+    signature = grant.get("signature", "")
+    admitted = (policy_allows_model(MODEL) if capability == "model:ollama"
+                else policy_allows_tool(GITHUB_TOOL) if capability == f"tool:{GITHUB_TOOL}" else False)
+    return bool(admitted and secrets.compare_digest(str(signature), expected)
+                and grant.get("execution_id") == execution_id
+                and grant.get("capability") == capability
+                and int(grant.get("expires_at", 0)) > int(time.time()))
 
 def github_read(path: str) -> dict[str, Any]:
+    if not policy_allows_tool(GITHUB_TOOL):
+        raise PermissionError("TOOL_NOT_ADMITTED")
     if not isinstance(path, str) or not path or path.startswith("/") or ".." in Path(path).parts:
         raise ValueError("GITHUB_PATH_DENIED")
     if len(path) > 240 or not re.fullmatch(r"[A-Za-z0-9._/-]+", path):
@@ -87,8 +126,8 @@ def github_read(path: str) -> dict[str, Any]:
 
 async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bool = False) -> dict[str, Any]:
     global failure_count, circuit_open_until
-    if not MODEL:
-        raise RuntimeError("MODEL_NOT_CONFIGURED")
+    if not MODEL or not policy_allows_model(MODEL):
+        raise RuntimeError("MODEL_NOT_ADMITTED")
     if time.monotonic() < circuit_open_until:
         raise RuntimeError("OLLAMA_CIRCUIT_OPEN")
     body: dict[str, Any] = {"model": MODEL, "messages": messages, "stream": False}
@@ -133,7 +172,7 @@ async def health():
 async def models(authorization: str | None = Header(default=None)):
     if not auth_ok(authorization):
         raise HTTPException(401, "UNAUTHORIZED")
-    if not MODEL:
+    if not MODEL or not policy_allows_model(MODEL):
         return {"object": "list", "data": []}
     try:
         async with httpx.AsyncClient(timeout=5) as client:
@@ -152,7 +191,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
         body = await request.json()
         messages = body["messages"]
         requested_model = body.get("model", MODEL)
-        if requested_model != MODEL or not MODEL:
+        if requested_model != MODEL or not policy_allows_model(MODEL):
             raise HTTPException(403, "MODEL_NOT_ADMITTED")
         if not isinstance(messages, list) or not messages:
             raise HTTPException(400, "MESSAGES_REQUIRED")
@@ -176,6 +215,9 @@ async def completions(request: Request, authorization: str | None = Header(defau
             calls = first.get("message", {}).get("tool_calls", []) or []
             if calls:
                 tool_messages = list(messages)
+                if not policy_allows_tool(GITHUB_TOOL):
+                    record(execution_id, "tool_decision", "DENY", {"tool": GITHUB_TOOL})
+                    raise HTTPException(403, "TOOL_NOT_ADMITTED")
                 tool_grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
                 for call in calls[:1]:
                     fn = call.get("function", {})
@@ -191,7 +233,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
                     tool_result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
                     record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": tool_result["path"], "result_sha256": tool_result["content_sha256"]})
                     tool_messages.append({"role": "assistant", "content": "", "tool_calls": calls[:1]})
-                    tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_TOOL})
+                    tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_TOOL, "tool_name": GITHUB_TOOL})
                 final = await asyncio.wait_for(ollama_chat(tool_messages, tools=False), timeout=TIMEOUT + 2)
             else:
                 final = first
@@ -248,6 +290,8 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
     if method == "ping":
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}
     if method == "tools/list":
+        if not policy_allows_tool(GITHUB_TOOL):
+            return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": []}}
         return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": [{
             "name": GITHUB_TOOL,
             "description": "Read a bounded UTF-8 file from the fixed VAIXLNS-unified GitHub repository. No write operations.",
@@ -257,8 +301,11 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
         execution_id = str(params.get("execution_id") or uuid.uuid4())
         name = params.get("name")
         args = params.get("arguments") or {}
+        if name != GITHUB_TOOL or set(args) != {"path"} or not policy_allows_tool(GITHUB_TOOL):
+            record(execution_id, "mcp_decision", "DENY", {"tool": str(name)[:80]})
+            return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "TOOL_NOT_ADMITTED"}]}}
         grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
-        if name != GITHUB_TOOL or set(args) != {"path"} or not grant_valid(grant, execution_id, f"tool:{GITHUB_TOOL}"):
+        if not grant_valid(grant, execution_id, f"tool:{GITHUB_TOOL}"):
             record(execution_id, "mcp_decision", "DENY", {"tool": str(name)[:80]})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "TOOL_NOT_ADMITTED"}]}}
         record(execution_id, "mcp_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": grant["expires_at"]})
