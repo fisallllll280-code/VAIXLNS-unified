@@ -73,3 +73,18 @@ def test_durable_agent_task_api(tmp_path, monkeypatch):
         assert runtime["handler_mode"] == "bounded_local_workspace_analysis"
         assert runtime["paid_calls_enabled"] is False
         assert runtime["supervisor_running"] is True
+
+
+def test_integrations_status_is_fail_closed_and_never_exposes_secrets(tmp_path, monkeypatch):
+    monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
+    monkeypatch.setenv("VAIXLNS_CONNECTOR_TOKEN", "do-not-return-this")
+    with TestClient(create_app(tmp_path / "integrations.db")) as client:
+        response = client.get("/integrations/status")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["connector_policy"]["default"] == "deny"
+        assert data["connector_policy"]["writes_enabled"] is False
+        assert data["connector_policy"]["remote_probe_performed"] is False
+        assert all(item["state"] == "disabled" for item in data["connectors"])
+        assert all(item["state"] == "not_connected" for item in data["providers"])
+        assert "do-not-return-this" not in response.text
