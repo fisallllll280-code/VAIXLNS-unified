@@ -7,9 +7,9 @@
   "providers": [
     {
       "schema_version": "1.0",
-      "provider_id": "github",
-      "display_name": "GitHub",
-      "category": "source_control",
+      "provider_id": "best-buy",
+      "display_name": "Best Buy",
+      "category": "commerce",
       "lifecycle_state": "DISCOVERED",
       "adapter": {
         "kind": "mcp",
@@ -27,7 +27,592 @@
         "verified": false,
         "references": []
       },
-      "notes": "Repository operations are available through the connected integration in this session; a VAIXLNS runtime adapter is not proven."
+      "notes": "Commerce discovery candidate; purchasing actions separately gated."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "booking-com",
+      "display_name": "Booking.com",
+      "category": "travel_search",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "booking.accommodations.search",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Search stays and compare public availability and terms."
+        },
+        {
+          "capability_id": "booking.attractions.search",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Search public attractions and activity information."
+        },
+        {
+          "capability_id": "booking.cars.search",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Search rental car availability."
+        },
+        {
+          "capability_id": "booking.reservations.create",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Any reservation or purchase requires a separate explicit confirmation."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS unified service integration inventory v1",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Search integration only until an authorized transaction adapter and its safeguards are implemented."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "firecrawl",
+      "display_name": "Firecrawl",
+      "category": "research",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Research retrieval candidate; lineage and bounded retrieval required."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "floot",
+      "display_name": "Floot",
+      "category": "automation",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "floot.projects.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read existing authorized app projects and file inventories."
+        },
+        {
+          "capability_id": "floot.apps.build",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create or modify app pages, components and endpoints."
+        },
+        {
+          "capability_id": "floot.resources.provision",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Provision database, authentication or storage resources."
+        },
+        {
+          "capability_id": "floot.tests.run",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Run project type checks and test suites."
+        },
+        {
+          "capability_id": "floot.apps.preview",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Open a project preview and inspect rendered behavior."
+        },
+        {
+          "capability_id": "floot.apps.publish",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Publish an app to its live environment."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "App-building workflow candidate; project/runtime linkage pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "github",
+      "display_name": "GitHub",
+      "category": "source_control",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "github.repositories.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read authorized repository metadata and source files."
+        },
+        {
+          "capability_id": "github.pull_requests.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read pull requests, reviews, checks and changed files."
+        },
+        {
+          "capability_id": "github.workflows.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read workflow runs, jobs and logs."
+        },
+        {
+          "capability_id": "github.branches.create",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create a scoped feature branch after approval."
+        },
+        {
+          "capability_id": "github.files.write",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create or update reviewed files on an approved branch."
+        },
+        {
+          "capability_id": "github.pull_requests.create",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Open a pull request for review."
+        },
+        {
+          "capability_id": "github.pull_requests.merge",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Merge only after explicit merge approval."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Connected session tools may be available outside the VAIXLNS runtime; runtime adapter and end-to-end proof remain pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "gmail",
+      "display_name": "Gmail",
+      "category": "communications",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "gmail.messages.search",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Search messages in the authorized mailbox."
+        },
+        {
+          "capability_id": "gmail.messages.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read authorized message content and metadata."
+        },
+        {
+          "capability_id": "gmail.drafts.create",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create a draft in the authorized mailbox."
+        },
+        {
+          "capability_id": "gmail.messages.send",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Send email only after explicit review and approval."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS unified service integration inventory v1",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Mailbox access is scoped to the connected account; message sending remains approval-gated."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "notion",
+      "display_name": "Notion",
+      "category": "knowledge",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "notion.pages.search",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Search pages within granted workspace scopes."
+        },
+        {
+          "capability_id": "notion.pages.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read authorized page content and metadata."
+        },
+        {
+          "capability_id": "notion.pages.create_update",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create or update pages after approval."
+        },
+        {
+          "capability_id": "notion.databases.query",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Query authorized databases."
+        },
+        {
+          "capability_id": "notion.databases.update",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Update database schemas or records after approval."
+        },
+        {
+          "capability_id": "notion.knowledge.sync",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Synchronize selected content with conflict and provenance records."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Workspace authorization and synchronization tests pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "openai-models",
+      "display_name": "OpenAI and model providers",
+      "category": "model_provider",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "https_api",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Model routing candidate; auth availability and provider-specific tests pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "openhands-agent-canvas",
+      "display_name": "OpenHands Agent Canvas / Agent Server",
+      "category": "agent_runtime",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "https_api",
+        "implementation_state": "implemented",
+        "contract_version": "1.0",
+        "runtime_targets": [
+          "local",
+          "docker",
+          "self_hosted_vm",
+          "cloud"
+        ],
+        "entrypoint": "intelligence.openhands_agent_server_adapter:OpenHandsAgentServerAdapter"
+      },
+      "capabilities": [
+        {
+          "capability_id": "agent.sessions.manage",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create, manage and stop coding-agent sessions; isolated workspace required."
+        },
+        {
+          "capability_id": "agent.workspace.execute",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Run bounded software-engineering tasks in an isolated workspace; no host filesystem by default."
+        },
+        {
+          "capability_id": "agent.automations.dispatch",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Dispatch scheduled or event-triggered tasks under explicit policy."
+        },
+        {
+          "capability_id": "agent.events.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read conversation events and execution status for audit."
+        },
+        {
+          "capability_id": "agent.health.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read-only GET probes for /health and /server_info; does not create sessions or execute agent work."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "Official OpenHands GitHub repository and Agent Canvas ACP documentation",
+        "verified": false,
+        "references": [
+          "https://github.com/OpenHands/OpenHands",
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents",
+          "docs/integrations/OPENHANDS_AGENT_SERVER_ADAPTER.md"
+        ]
+      },
+      "notes": "Read-only health adapter implemented; runtime remains DISCOVERED until a user-controlled isolated Agent Server is connected and independently verified. Conversation creation, workspace access, terminal execution, ACP dispatch and automations remain disabled pending separate contracts and approvals. VAIXLNS retains policy and promotion authority."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "openhands-agent-canvas-discovery-record",
+      "display_name": "OpenHands Agent Canvas (initial discovery record)",
+      "category": "automation",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "https_api",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": [
+          "local",
+          "docker",
+          "self_hosted_vm",
+          "remote_agent_server"
+        ]
+      },
+      "capabilities": [
+        {
+          "capability_id": "openhands.conversations",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create and manage coding-agent conversations."
+        },
+        {
+          "capability_id": "openhands.workspace",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Read or modify an isolated project workspace."
+        },
+        {
+          "capability_id": "openhands.terminal",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Run commands inside a controlled execution sandbox."
+        },
+        {
+          "capability_id": "openhands.acp_agents",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Dispatch supported ACP coding agents through the Agent Server."
+        },
+        {
+          "capability_id": "openhands.automations",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Schedule or trigger agent workflows; publication and external mutations require separate approval."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "Official OpenHands Agent Canvas and ACP documentation",
+        "verified": false,
+        "references": [
+          "https://github.com/OpenHands/OpenHands",
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/overview",
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents"
+        ]
+      },
+      "notes": "Retained initial discovery record for provenance; the consolidated provider entry is openhands-agent-canvas. This record is not an active adapter registration."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "operating-systems",
+      "display_name": "Operating system runtimes",
+      "category": "operating_system",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "native",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Cross-platform adapters are not evidenced; target OS matrix must be tested."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "product-hunt",
+      "display_name": "Product Hunt",
+      "category": "research",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "producthunt.products.discover",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Discover public product listings and categories."
+        },
+        {
+          "capability_id": "producthunt.products.compare",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Compare products using source-linked evidence."
+        },
+        {
+          "capability_id": "producthunt.market.signals.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read available public launch and market signals."
+        },
+        {
+          "capability_id": "producthunt.launch.prepare",
+          "access_mode": "idempotent_write",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Prepare local launch copy, media checklist and metadata."
+        },
+        {
+          "capability_id": "producthunt.launch.submit",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Submit a product launch externally."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Discovery source; product listings are not connectivity evidence. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
     },
     {
       "schema_version": "1.0",
@@ -52,6 +637,59 @@
         "references": []
       },
       "notes": "Project/account linkage and runtime verification pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "tinyfish",
+      "display_name": "TinyFish",
+      "category": "browser_automation",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [
+        {
+          "capability_id": "tinyfish.research.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Run bounded public-web research and return sourced results."
+        },
+        {
+          "capability_id": "tinyfish.browser.inspect",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Inspect pages using an explicitly authorized browser profile."
+        },
+        {
+          "capability_id": "tinyfish.browser.actions",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Perform site actions only within an approved task and profile."
+        },
+        {
+          "capability_id": "tinyfish.browser.submit",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Submissions, purchases and account changes require separate explicit approval."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS unified service integration inventory v1",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Browser sessions and site permissions are external to this registry; no session or sign-in is implied."
     },
     {
       "schema_version": "1.0",
@@ -126,435 +764,6 @@
         "references": []
       },
       "notes": "Project linkage and deployment verification pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "floot",
-      "display_name": "Floot",
-      "category": "automation",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "mcp",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [
-        {
-          "capability_id": "floot.projects.read",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Read existing authorized app projects and file inventories."
-        },
-        {
-          "capability_id": "floot.apps.build",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Create or modify app pages, components and endpoints."
-        },
-        {
-          "capability_id": "floot.resources.provision",
-          "access_mode": "irreversible_external",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Provision database, authentication or storage resources."
-        },
-        {
-          "capability_id": "floot.tests.run",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Run project type checks and test suites."
-        },
-        {
-          "capability_id": "floot.apps.preview",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Open a project preview and inspect rendered behavior."
-        },
-        {
-          "capability_id": "floot.apps.publish",
-          "access_mode": "irreversible_external",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Publish an app to its live environment."
-        }
-      ],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "App-building workflow candidate; project/runtime linkage pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "firecrawl",
-      "display_name": "Firecrawl",
-      "category": "research",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "mcp",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "Research retrieval candidate; lineage and bounded retrieval required."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "notion",
-      "display_name": "Notion",
-      "category": "knowledge",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "mcp",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [
-        {
-          "capability_id": "notion.pages.search",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Search pages within granted workspace scopes."
-        },
-        {
-          "capability_id": "notion.pages.read",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Read authorized page content and metadata."
-        },
-        {
-          "capability_id": "notion.pages.create_update",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Create or update pages after approval."
-        },
-        {
-          "capability_id": "notion.databases.query",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Query authorized databases."
-        },
-        {
-          "capability_id": "notion.databases.update",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Update database schemas or records after approval."
-        },
-        {
-          "capability_id": "notion.knowledge.sync",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Synchronize selected content with conflict and provenance records."
-        }
-      ],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "Workspace authorization and synchronization tests pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "product-hunt",
-      "display_name": "Product Hunt",
-      "category": "research",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "mcp",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [
-        {
-          "capability_id": "producthunt.products.discover",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Discover public product listings and categories."
-        },
-        {
-          "capability_id": "producthunt.products.compare",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Compare products using source-linked evidence."
-        },
-        {
-          "capability_id": "producthunt.market.signals.read",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Read available public launch and market signals."
-        },
-        {
-          "capability_id": "producthunt.launch.prepare",
-          "access_mode": "idempotent_write",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Prepare local launch copy, media checklist and metadata."
-        },
-        {
-          "capability_id": "producthunt.launch.submit",
-          "access_mode": "irreversible_external",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Submit a product launch externally."
-        }
-      ],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "Discovery source; product listings are not connectivity evidence. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "best-buy",
-      "display_name": "Best Buy",
-      "category": "commerce",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "mcp",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "Commerce discovery candidate; purchasing actions separately gated."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "openai-models",
-      "display_name": "OpenAI and model providers",
-      "category": "model_provider",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "https_api",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "Model routing candidate; auth availability and provider-specific tests pending."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "operating-systems",
-      "display_name": "Operating system runtimes",
-      "category": "operating_system",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "native",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": []
-      },
-      "capabilities": [],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "VAIXLNS integration planning inventory",
-        "verified": false,
-        "references": []
-      },
-      "notes": "Cross-platform adapters are not evidenced; target OS matrix must be tested."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "openhands-agent-canvas-discovery-record",
-      "display_name": "OpenHands Agent Canvas (initial discovery record)",
-      "category": "automation",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "https_api",
-        "implementation_state": "not_started",
-        "contract_version": "1.0",
-        "runtime_targets": [
-          "local",
-          "docker",
-          "self_hosted_vm",
-          "remote_agent_server"
-        ]
-      },
-      "capabilities": [
-        {
-          "capability_id": "openhands.conversations",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Create and manage coding-agent conversations."
-        },
-        {
-          "capability_id": "openhands.workspace",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Read or modify an isolated project workspace."
-        },
-        {
-          "capability_id": "openhands.terminal",
-          "access_mode": "irreversible_external",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Run commands inside a controlled execution sandbox."
-        },
-        {
-          "capability_id": "openhands.acp_agents",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Dispatch supported ACP coding agents through the Agent Server."
-        },
-        {
-          "capability_id": "openhands.automations",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Schedule or trigger agent workflows; publication and external mutations require separate approval."
-        }
-      ],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "Official OpenHands Agent Canvas and ACP documentation",
-        "verified": false,
-        "references": [
-          "https://github.com/OpenHands/OpenHands",
-          "https://docs.openhands.dev/openhands/usage/agent-canvas/overview",
-          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents"
-        ]
-      },
-      "notes": "Retained initial discovery record for provenance; the consolidated provider entry is openhands-agent-canvas. This record is not an active adapter registration."
-    },
-    {
-      "schema_version": "1.0",
-      "provider_id": "openhands-agent-canvas",
-      "display_name": "OpenHands Agent Canvas / Agent Server",
-      "category": "agent_runtime",
-      "lifecycle_state": "DISCOVERED",
-      "adapter": {
-        "kind": "https_api",
-        "implementation_state": "implemented",
-        "contract_version": "1.0",
-        "runtime_targets": [
-          "local",
-          "docker",
-          "self_hosted_vm",
-          "cloud"
-        ],
-        "entrypoint": "intelligence.openhands_agent_server_adapter:OpenHandsAgentServerAdapter"
-      },
-      "capabilities": [
-        {
-          "capability_id": "agent.sessions.manage",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Create, manage and stop coding-agent sessions; isolated workspace required."
-        },
-        {
-          "capability_id": "agent.workspace.execute",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Run bounded software-engineering tasks in an isolated workspace; no host filesystem by default."
-        },
-        {
-          "capability_id": "agent.automations.dispatch",
-          "access_mode": "non_idempotent_write",
-          "status": "discovered",
-          "approval_required": true,
-          "description": "Dispatch scheduled or event-triggered tasks under explicit policy."
-        },
-        {
-          "capability_id": "agent.events.read",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Read conversation events and execution status for audit."
-        },
-        {
-          "capability_id": "agent.health.read",
-          "access_mode": "read_only",
-          "status": "discovered",
-          "approval_required": false,
-          "description": "Read-only GET probes for /health and /server_info; does not create sessions or execute agent work."
-        }
-      ],
-      "identity": {
-        "auth_mode": "unknown",
-        "scopes": []
-      },
-      "evidence": {
-        "discovery_source": "Official OpenHands GitHub repository and Agent Canvas ACP documentation",
-        "verified": false,
-        "references": [
-          "https://github.com/OpenHands/OpenHands",
-          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents",
-          "docs/integrations/OPENHANDS_AGENT_SERVER_ADAPTER.md"
-        ]
-      },
-      "notes": "Read-only health adapter implemented; runtime remains DISCOVERED until a user-controlled isolated Agent Server is connected and independently verified. Conversation creation, workspace access, terminal execution, ACP dispatch and automations remain disabled pending separate contracts and approvals. VAIXLNS retains policy and promotion authority."
     }
   ]
 }
