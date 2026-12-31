@@ -313,6 +313,67 @@
         ]
       },
       "notes": "Candidate engineering execution plane only. VAIXLNS VV policy and VX orchestration remain authoritative. Agent Server owns execution and provider credentials; isolate workspaces, least-privilege tokens, egress controls and approval gates are required. No runtime connection or operation has been verified."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "openhands-agent-canvas",
+      "display_name": "OpenHands Agent Canvas / Agent Server",
+      "category": "agent_runtime",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "https_api",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": [
+          "local",
+          "docker",
+          "self_hosted_vm",
+          "cloud"
+        ]
+      },
+      "capabilities": [
+        {
+          "capability_id": "agent.sessions.manage",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create, manage and stop coding-agent sessions; isolated workspace required."
+        },
+        {
+          "capability_id": "agent.workspace.execute",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Run bounded software-engineering tasks in an isolated workspace; no host filesystem by default."
+        },
+        {
+          "capability_id": "agent.automations.dispatch",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Dispatch scheduled or event-triggered tasks under explicit policy."
+        },
+        {
+          "capability_id": "agent.events.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read conversation events and execution status for audit."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "Official OpenHands GitHub repository and Agent Canvas ACP documentation",
+        "verified": false,
+        "references": [
+          "https://github.com/OpenHands/OpenHands",
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents"
+        ]
+      },
+      "notes": "Candidate coding-agent execution plane. VAIXLNS remains the authority for identity, task approval, policy, evidence validation and promotion. ACP agents run their own CLIs and manage their own model/tool configuration; Canvas relays conversations and renders results. Agent Server owns subprocesses and credentials. Self-hosting and isolation must be security-reviewed before any connection. Python SDK/server exists alongside TypeScript client and REST API; Python is an adapter/runtime dependency, not VAIXLNS native language."
     }
   ]
 }
