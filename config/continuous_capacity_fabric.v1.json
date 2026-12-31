@@ -1,0 +1,153 @@
+{
+  "schema_version": "1.0.0",
+  "contract_id": "VAIXLNS-CONTINUOUS-CAPACITY-FABRIC-001",
+  "status": "PROPOSED_SANDBOX_ONLY_NOT_RUNTIME_VERIFIED",
+  "principle": "maximize_continuity_without_claiming_unlimited_capacity",
+  "capacity_model": {
+    "local_first": true,
+    "provider_quotas_are_external_constraints": true,
+    "no_unbounded_or_free_capacity_claims": true,
+    "admission_control_required": true,
+    "queue_backpressure_required": true,
+    "per_provider_concurrency_limits_required": true,
+    "token_and_cost_budgets_required": true,
+    "usage_forecasting_required": true
+  },
+  "routing": {
+    "default": "policy_and_capability_aware",
+    "automatic_fallback": false,
+    "fallback_requires_explicit_policy_match": true,
+    "never_fallback_on_authentication_failure": true,
+    "never_fallback_on_consent_or_scope_failure": true,
+    "preserve_model_and_provider_provenance": true,
+    "idempotency_key_required_for_retryable_operations": true
+  },
+  "resilience": {
+    "bounded_retries": true,
+    "exponential_backoff_with_jitter": true,
+    "circuit_breaker": true,
+    "dead_letter_queue": true,
+    "cancellation_supported": true,
+    "replay_from_immutable_event_log": true,
+    "degrade_to_local_only_when_policy_allows": true
+  },
+  "integration_admission": {
+    "default_state": "disabled",
+    "least_privilege": true,
+    "read_only_first": true,
+    "explicit_user_or_admin_consent": true,
+    "secret_manager_only": true,
+    "redact_secrets_and_sensitive_payloads": true,
+    "connector_health_checks_required": true,
+    "contract_tests_required": true
+  },
+  "tool_families": [
+    {
+      "id": "models-local",
+      "examples": [
+        "Ollama",
+        "OpenAI-compatible local inference"
+      ],
+      "mode": "local",
+      "initial_scope": "sandbox"
+    },
+    {
+      "id": "models-cloud",
+      "examples": [
+        "OpenAI API",
+        "Anthropic API",
+        "Google Vertex AI",
+        "Vercel AI Gateway"
+      ],
+      "mode": "provider_adapter",
+      "initial_scope": "disabled_until_admin_admission"
+    },
+    {
+      "id": "source-control",
+      "examples": [
+        "GitHub"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "database",
+      "examples": [
+        "Supabase"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "deployment",
+      "examples": [
+        "Vercel"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "research",
+      "examples": [
+        "Firecrawl",
+        "Product Hunt"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "knowledge",
+      "examples": [
+        "Notion",
+        "approved document stores"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "commerce",
+      "examples": [
+        "Best Buy",
+        "approved product catalogs"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "communications",
+      "examples": [
+        "Gmail",
+        "Outlook",
+        "calendar"
+      ],
+      "mode": "connector",
+      "initial_scope": "read_only"
+    },
+    {
+      "id": "browser-automation",
+      "examples": [
+        "approved browser sessions"
+      ],
+      "mode": "connector",
+      "initial_scope": "human_approved_actions_only"
+    }
+  ],
+  "required_evidence": [
+    "provider_identity_and_entitlement_verified",
+    "quota_and_rate_limit_observed",
+    "cost_and_token_accounting_verified",
+    "routing_decision_recorded",
+    "fallback_policy_tested",
+    "secret_redaction_tested",
+    "retry_idempotency_tested",
+    "queue_recovery_tested",
+    "connector_scope_enforced",
+    "audit_replay_verified"
+  ],
+  "prohibited_claims": [
+    "unlimited_requests",
+    "unlimited_free_inference",
+    "all_tools_connected_without_authorization"
+  ],
+  "promotion": "requires_tests_evidence_and_authority_receipt"
+}
