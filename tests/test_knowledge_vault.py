@@ -146,6 +146,8 @@ def test_initialize_vault_creates_obsidian_openable_layout(tmp_path):
     vault = KnowledgeVault(VaultConfig(root=tmp_path / "vault"))
     index = vault.build_index()
     assert "notes/Knowledge Index.md" in index.notes
+    assert "notes/Sources Index.md" in index.notes
+    assert "notes/Skills Index.md" in index.notes
     assert vault.verify_ledger()
     assert vault.verify_current_notes()
 
