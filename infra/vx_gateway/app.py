@@ -124,6 +124,105 @@ def github_read(path: str) -> dict[str, Any]:
         content = content[:12000] + "\n[TRUNCATED]"
     return {"path": path, "content": content, "sha": data.get("sha"), "content_sha256": hashlib.sha256(content.encode()).hexdigest()}
 
+async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool):
+    global failure_count, circuit_open_until
+    if not MODEL or not policy_allows_model(MODEL):
+        raise RuntimeError("MODEL_NOT_ADMITTED")
+    if time.monotonic() < circuit_open_until:
+        raise RuntimeError("OLLAMA_CIRCUIT_OPEN")
+    body: dict[str, Any] = {"model": MODEL, "messages": messages, "stream": True}
+    if tools and policy_allows_tool(GITHUB_TOOL):
+        body["tools"] = TOOL_DEF
+    for attempt in range(RETRIES + 1):
+        emitted = False
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(TIMEOUT)) as client:
+                async with client.stream("POST", f"{OLLAMA_URL}/api/chat", json=body) as response:
+                    response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if not line:
+                            continue
+                        item = json.loads(line)
+                        message = item.get("message") or {}
+                        content = message.get("content") or ""
+                        calls = message.get("tool_calls") or []
+                        if content or calls:
+                            emitted = True
+                        yield item
+            failure_count = 0
+            return
+        except Exception as exc:
+            if emitted:
+                raise
+            if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in {408, 429} and exc.response.status_code < 500:
+                raise
+            failure_count += 1
+            if failure_count >= 3:
+                circuit_open_until = time.monotonic() + 20
+            if attempt >= RETRIES:
+                raise RuntimeError("OLLAMA_UNAVAILABLE") from exc
+            await asyncio.sleep(0.25 * (2 ** attempt))
+
+async def stream_completion(execution_id: str, messages: list[dict[str, Any]]):
+    response_id = "chatcmpl-" + execution_id
+    created = int(time.time())
+    collected: list[str] = []
+    def event(delta: dict[str, Any], finish: str | None = None) -> str:
+        payload = {"id": response_id, "object": "chat.completion.chunk", "created": created,
+                   "model": MODEL, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+        return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+    yield event({"role": "assistant"})
+    try:
+        async with semaphore:
+            tool_calls: list[dict[str, Any]] = []
+            async for item in ollama_stream(messages, tools=True):
+                message = item.get("message") or {}
+                content = message.get("content") or ""
+                if content:
+                    collected.append(content)
+                    yield event({"content": content})
+                tool_calls.extend(message.get("tool_calls") or [])
+            if tool_calls:
+                if len(tool_calls) > 1:
+                    raise RuntimeError("TOOL_CALL_LIMIT_EXCEEDED")
+                fn = tool_calls[0].get("function") or {}
+                if fn.get("name") != GITHUB_TOOL or not policy_allows_tool(GITHUB_TOOL):
+                    record(execution_id, "tool_decision", "DENY", {"tool": str(fn.get("name", "unknown"))[:80]})
+                    raise RuntimeError("TOOL_NOT_ADMITTED")
+                grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
+                if not grant_valid(grant, execution_id, f"tool:{GITHUB_TOOL}"):
+                    raise RuntimeError("TOOL_GRANT_INVALID")
+                args = fn.get("arguments") or {}
+                if isinstance(args, str):
+                    args = json.loads(args)
+                if not isinstance(args, dict) or set(args) != {"path"}:
+                    raise RuntimeError("TOOL_ARGUMENTS_INVALID")
+                record(execution_id, "tool_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": grant["expires_at"]})
+                result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
+                record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": result["path"], "result_sha256": result["content_sha256"]})
+                tool_messages = list(messages)
+                tool_messages.append({"role": "assistant", "content": "", "tool_calls": [tool_calls[0]]})
+                tool_messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False), "name": GITHUB_TOOL, "tool_name": GITHUB_TOOL})
+                async for item in ollama_stream(tool_messages, tools=False):
+                    content = (item.get("message") or {}).get("content") or ""
+                    if content:
+                        collected.append(content)
+                        yield event({"content": content})
+        output = "".join(collected)
+        output_hash = hashlib.sha256(output.encode()).hexdigest()
+        record(execution_id, "verification", "VERIFIED", {"response_sha256": output_hash, "nonempty": bool(output)})
+        record(execution_id, "result", "SUCCESS", {"response_sha256": output_hash})
+        yield event({}, "stop")
+        yield "data: [DONE]\n\n"
+    except Exception as exc:
+        record(execution_id, "result", "FAILED", {"reason": type(exc).__name__})
+        error = {"error": {"message": str(exc)[:120], "type": "vx_gateway_error"}}
+        yield "data: " + json.dumps(error) + "\n\n"
+        yield "data: [DONE]\n\n"
+    finally:
+        admission_queue.get_nowait()
+        admission_queue.task_done()
+
 async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bool = False) -> dict[str, Any]:
     global failure_count, circuit_open_until
     if not MODEL or not policy_allows_model(MODEL):
@@ -209,6 +308,8 @@ async def completions(request: Request, authorization: str | None = Header(defau
     except asyncio.QueueFull:
         record(execution_id, "result", "REJECTED", {"reason": "QUEUE_FULL"})
         raise HTTPException(429, "QUEUE_FULL")
+    if body.get("stream") is True:
+        return StreamingResponse(stream_completion(execution_id, messages), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
     try:
         async with semaphore:
             first = await asyncio.wait_for(ollama_chat(messages, tools=True), timeout=TIMEOUT + 2)
