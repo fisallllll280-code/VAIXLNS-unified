@@ -1,7 +1,7 @@
 # VAIXLNS Continuous Capacity & Connected Tools Fabric
 
 **Contract:** `VAIXLNS-CONTINUOUS-CAPACITY-FABRIC-001`  
-**Status:** PROPOSED / SANDBOX DESIGN / NOT RUNTIME VERIFIED
+**Status:** SANDBOX CAPACITY DESIGN / ONE LOCAL GOVERNED PATH IMPLEMENTED / LIVE HOST ACCEPTANCE PENDING
 
 ## Objective
 
@@ -65,7 +65,7 @@ These are integration targets, not claims that every account is connected or aut
 
 ## Current implementation boundary
 
-The existing Open WebUI + Ollama Compose foundation still connects directly to Ollama and bypasses VX policy/audit. This contract does not claim that gateway, queue, provider adapters, or connector adapters are implemented. Production use remains blocked until those paths are built and verified.
+The first local slice now routes Open WebUI through the VX OpenAI-compatible gateway to Ollama, with a default-deny model/tool policy, one read-only GitHub MCP connector, signed short-lived execution grants, a durable hash-linked ledger, bounded admission, timeouts, retries, and a circuit breaker. Optional OpenAI-compatible cloud fallback code is present but disabled by default; it requires policy enablement, explicit request consent, public data classification, HTTPS, and locally injected credentials. The PowerShell live-acceptance runner is provided, but it has not been executed on the target host from this environment. Other connector families and multi-provider quota pooling remain design targets, not connected runtime integrations.
 
 ## Decision
 
