@@ -48,7 +48,8 @@ Cloud fallback is implemented as an optional OpenAI-compatible adapter, but is *
 - Event records contain hashes and non-secret metadata, not prompt contents or credentials.
 - Queue capacity, concurrency, timeouts, retries, and circuit-breaker cooldown are bounded.
 - Ollama has no published host port; only the gateway and UI are exposed on loopback.
-- Open WebUI external MCP tool servers are enabled, but workspace Python Tools and Functions are disabled.
+- Open WebUI plugins, external MCP tool servers, workspace Python Tools, and Functions are disabled; the gateway alone owns the MCP endpoint and invocation path.
+- CORS is restricted to the exact loopback UI origin and authentication cookies use SameSite=Lax.
 - Images are pinned to resolved immutable digests by the bootstrap script.
 - Local inference remains bounded by device memory, compute, model context, and storage. Cloud services remain bounded by their own quotas and costs.
 
