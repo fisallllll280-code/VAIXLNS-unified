@@ -72,7 +72,7 @@ class GatewayContractTests(unittest.TestCase):
         }
         with patch.object(self.gateway, "ollama_chat", fake_ollama), patch.object(self.gateway, "github_read", return_value=fake_file):
             response = self.client.post("/v1/chat/completions", headers=self.headers(), json={
-                "model":"tiny-test","messages":[{"role":"user","content":"read README"}]
+                "model":"tiny-test","messages":[{"role":"user","content":"Call github_read_file to read README"}]
             })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["choices"][0]["message"]["content"], "README summary")
@@ -127,6 +127,14 @@ class GatewayContractTests(unittest.TestCase):
         reopened._conn.commit()
         self.assertFalse(reopened.verify_integrity())
         reopened.close()
+
+    def test_github_tool_is_only_exposed_on_explicit_user_request(self):
+        self.assertTrue(self.gateway.request_wants_github_tool([
+            {"role":"user","content":"Call github_read_file for README.md"}
+        ]))
+        self.assertFalse(self.gateway.request_wants_github_tool([
+            {"role":"user","content":"Reply with exactly STREAM_OK"}
+        ]))
 
     def test_openai_generation_parameters_are_mapped_and_bounded(self):
         options = self.gateway.ollama_options({
