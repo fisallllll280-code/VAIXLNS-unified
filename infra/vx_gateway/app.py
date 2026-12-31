@@ -212,6 +212,16 @@ async def cloud_stream(messages: list[dict[str, Any]], request_body: dict[str, A
                 if content:
                     yield {"message": {"content": content}}
 
+def request_wants_github_tool(messages: list[dict[str, Any]]) -> bool:
+    user_text = " ".join(
+        item.get("content", "") for item in messages
+        if isinstance(item, dict) and item.get("role") == "user" and isinstance(item.get("content"), str)
+    )
+    return bool(re.search(
+        r"\\b(github_read_file|github\\.read_file|read (?:the )?(?:github|repository|repo) (?:file|readme))\\b",
+        user_text, re.IGNORECASE
+    ))
+
 async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool, options: dict[str, Any] | None = None):
     global failure_count, circuit_open_until
     if not MODEL or not policy_allows_model(MODEL):
@@ -268,7 +278,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
           async with semaphore:
             tool_calls: list[dict[str, Any]] = []
             try:
-                async for item in ollama_stream(messages, tools=True, options=ollama_options(request_body)):
+                async for item in ollama_stream(messages, tools=request_wants_github_tool(messages), options=ollama_options(request_body)):
                     message = item.get("message") or {}
                     content = message.get("content") or ""
                     if content:
@@ -475,7 +485,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
     try:
         async with semaphore:
             try:
-                first = await asyncio.wait_for(ollama_chat(messages, tools=True, options=ollama_options(body)), timeout=TIMEOUT + 2)
+                first = await asyncio.wait_for(ollama_chat(messages, tools=request_wants_github_tool(messages), options=ollama_options(body)), timeout=TIMEOUT + 2)
             except (RuntimeError, asyncio.TimeoutError):
                 if not cloud_fallback_allowed(body):
                     raise
