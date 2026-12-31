@@ -203,7 +203,7 @@ $afterCount = [int]($after.Split(":")[1])
 if ($afterCount -lt $beforeCount) { throw "Ledger event count decreased after restart." }
 Status "Append-only ledger persistence and restart verification" "PASS" ($before + " -> " + $after)
 
-$tamper = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T vx-gateway python -c "import tempfile; from infra.durable_store import DurableEventStore; p=tempfile.mktemp(suffix='.sqlite3'); s=DurableEventStore(p); s.append(event_id='tamper-test',event_type='TEST',aggregate_id='test',actor_id='acceptance',payload={'v':1}); s._conn.execute(\"UPDATE events SET payload_json='{}' WHERE event_id='tamper-test'\"); s._conn.commit(); print('TAMPER_DETECTED=' + str(not s.verify_integrity()).lower()); s.close()").Trim()
+$tamper = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T vx-gateway python -c "import tempfile; from infra.durable_store import DurableEventStore; p=tempfile.mktemp(suffix='.sqlite3'); s=DurableEventStore(p); s.append(event_id='tamper-test',event_type='TEST',aggregate_id='test',actor_id='acceptance',payload={'v':1}); s._conn.execute('UPDATE events SET payload_json=char(123)||char(125) WHERE event_id=?',('tamper-test',)); s._conn.commit(); print('TAMPER_DETECTED=' + str(not s.verify_integrity()).lower()); s.close()").Trim()
 if ($LASTEXITCODE -ne 0 -or $tamper -notmatch "TAMPER_DETECTED=true") { throw "Hash-chain tamper detection failed." }
 Status "Hash-chain tamper detection" "PASS"
 
