@@ -15,7 +15,7 @@ from typing import Any
 from website_intelligence.capture import CapturePolicy, WebsiteIntelligence, CaptureDenied
 
 
-_URL_RE = re.compile(r"https?://[^\\s<>\"']+", re.IGNORECASE)
+_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 
 
 class ChatIntakeError(ValueError):
