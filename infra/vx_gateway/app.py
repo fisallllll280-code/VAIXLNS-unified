@@ -338,22 +338,36 @@ async def health():
 
 @app.get("/v1/models")
 async def models(authorization: str | None = Header(default=None)):
+    execution_id = str(uuid.uuid4())
+    record(execution_id, "request", "RECEIVED", {"route": "/v1/models"})
     if not auth_ok(authorization):
+        record(execution_id, "decision", "DENY", {"reason": "UNAUTHORIZED"})
+        record(execution_id, "result", "REJECTED", {"reason": "UNAUTHORIZED"})
         raise HTTPException(401, "UNAUTHORIZED")
     if not MODEL or not policy_allows_model(MODEL):
+        record(execution_id, "decision", "DENY", {"reason": "MODEL_NOT_ADMITTED"})
+        record(execution_id, "result", "SUCCESS", {"model_count": 0})
         return {"object": "list", "data": []}
+    record(execution_id, "decision", "ALLOW", {"capability": "model:ollama"})
     try:
         async with httpx.AsyncClient(timeout=5) as client:
             response = await client.get(f"{OLLAMA_URL}/api/tags")
             response.raise_for_status()
             available = {x.get("name") for x in response.json().get("models", [])}
     except Exception:
+        record(execution_id, "result", "FAILED", {"reason": "OLLAMA_UNAVAILABLE"})
         raise HTTPException(503, "OLLAMA_UNAVAILABLE")
-    return {"object": "list", "data": ([{"id": MODEL, "object": "model", "created": 0, "owned_by": "ollama"}] if MODEL in available else [])}
+    data = ([{"id": MODEL, "object": "model", "created": 0, "owned_by": "ollama"}] if MODEL in available else [])
+    record(execution_id, "result", "SUCCESS", {"model_count": len(data), "model_ids_sha256": digest([MODEL] if data else [])})
+    return {"object": "list", "data": data}
 
 @app.post("/v1/chat/completions")
 async def completions(request: Request, authorization: str | None = Header(default=None)):
     if not auth_ok(authorization):
+        denied_id = str(uuid.uuid4())
+        record(denied_id, "request", "RECEIVED", {"route": "/v1/chat/completions"})
+        record(denied_id, "decision", "DENY", {"reason": "UNAUTHORIZED"})
+        record(denied_id, "result", "REJECTED", {"reason": "UNAUTHORIZED"})
         raise HTTPException(401, "UNAUTHORIZED")
     try:
         body = await request.json()
@@ -448,6 +462,10 @@ async def completions(request: Request, authorization: str | None = Header(defau
 async def mcp_endpoint(request: Request, authorization: str | None = Header(default=None)):
     """Stateless Streamable-HTTP JSON-RPC surface for one read-only GitHub MCP tool."""
     if not auth_ok(authorization):
+        denied_id = str(uuid.uuid4())
+        record(denied_id, "mcp_request", "RECEIVED", {"reason": "AUTH_CHECK"})
+        record(denied_id, "mcp_decision", "DENY", {"reason": "UNAUTHORIZED"})
+        record(denied_id, "mcp_result", "REJECTED", {"reason": "UNAUTHORIZED"})
         raise HTTPException(401, "UNAUTHORIZED")
     try:
         rpc = await request.json()
@@ -468,6 +486,8 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
     record(mcp_execution_id, "mcp_request", "RECEIVED", {"method": str(method)[:80], "rpc_id_hash": digest(request_id)})
     if method == "notifications/initialized":
         from fastapi import Response
+        record(mcp_execution_id, "mcp_decision", "ALLOW", {"method": "notifications/initialized"})
+        record(mcp_execution_id, "mcp_result", "SUCCESS", {"method": "notifications/initialized"})
         return Response(status_code=202)
     if method == "initialize":
         record(mcp_execution_id, "mcp_decision", "ALLOW", {"method": "initialize"})
