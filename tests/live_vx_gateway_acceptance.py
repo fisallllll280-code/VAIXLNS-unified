@@ -88,7 +88,7 @@ def main() -> None:
         })
         read.raise_for_status()
         if read.json()["result"].get("isError") or not read.json()["result"].get("content"):
-            raise RuntimeError("Live GitHub read-only MCP call failed")
+            raise RuntimeError("Live GitHub read-only MCP call failed: " + json.dumps(read.json().get("result", {}), ensure_ascii=False)[:500])
         status("Live GitHub MCP read", "README.md")
 
         unknown = client.post(GATEWAY + "/mcp", headers=headers, json={
