@@ -225,8 +225,12 @@ class KnowledgeVault:
             raise VaultError("NOTE_WRITE_FAILED") from None
         return self._append_event("write", rel.as_posix(), payload)
 
-    def list_notes(self, *, include_sources: bool = True) -> tuple[str, ...]:
-        roots = ("notes", "sources") if include_sources else ("notes",)
+    def list_notes(self, *, include_sources: bool = True, include_skills: bool = True) -> tuple[str, ...]:
+        roots = ["notes"]
+        if include_sources:
+            roots.append("sources")
+        if include_skills:
+            roots.append("skills")
         found: list[str] = []
         for folder in roots:
             base = self.root / folder
