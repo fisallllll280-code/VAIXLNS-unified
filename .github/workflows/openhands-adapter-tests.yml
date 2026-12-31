@@ -29,5 +29,7 @@ jobs:
           python-version: "3.11"
       - name: Compile adapter
         run: python -m py_compile intelligence/openhands_agent_server_adapter.py
-      - name: Run adapter contract tests
-        run: python -m unittest tests.test_openhands_agent_server_adapter -v
+      - name: Validate integration and platform registries
+        run: python -c "import json; json.load(open(\u0027schemas/integration-provider.schema.json\u0027)); json.load(open(\u0027config/integrations.registry.json\u0027)); json.load(open(\u0027schemas/platform-capability.schema.json\u0027)); json.load(open(\u0027config/platform-capabilities.registry.json\u0027))"
+      - name: Run adapter and platform contract tests
+        run: python -m unittest tests.test_openhands_agent_server_adapter tests.test_platform_capability_registry -v
