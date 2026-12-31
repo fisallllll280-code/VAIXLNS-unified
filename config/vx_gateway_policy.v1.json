@@ -7,7 +7,10 @@
       "id_source": "VX_OLLAMA_MODEL",
       "provider": "ollama",
       "enabled": true,
-      "data_classification": ["public", "internal"],
+      "data_classification": [
+        "public",
+        "internal"
+      ],
       "execution_scope": "model:ollama"
     }
   ],
@@ -25,7 +28,12 @@
     "enabled": false,
     "requires_explicit_request_consent": true,
     "requires_admin_policy_admission": true,
-    "never_on_auth_scope_or_consent_failure": true
+    "never_on_auth_scope_or_consent_failure": true,
+    "model_id_source": "VX_FALLBACK_MODEL",
+    "allowed_data_classification": [
+      "public"
+    ],
+    "requires_https": true
   },
   "limits": {
     "queue_capacity": 8,
