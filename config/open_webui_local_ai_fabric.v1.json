@@ -13,19 +13,25 @@
     "transport": "private_docker_network",
     "ollama_host_port_published": false,
     "open_webui_host_bind": "127.0.0.1",
-    "persistent_volumes": ["open_webui_data", "ollama_models"],
+    "persistent_volumes": [
+      "open_webui_data",
+      "ollama_models"
+    ],
     "image_policy": "immutable_digest_required"
   },
   "security": {
     "authentication_required": true,
     "public_signup": false,
     "default_new_user_role": "pending",
-    "plugins_enabled": false,
+    "plugins_enabled": true,
     "code_execution_enabled": false,
     "code_interpreter_enabled": false,
     "automatic_dependency_installation": false,
     "secrets_in_repository": false,
-    "remote_access_requires_private_access_layer_and_tls": true
+    "remote_access_requires_private_access_layer_and_tls": true,
+    "external_mcp_server_enabled": true,
+    "workspace_python_tools_enabled": false,
+    "functions_enabled": false
   },
   "governance": {
     "default_admission": "sandbox_only",
