@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "VAIXLNS-VISION-MODELS-001",
+  "state": "PROPOSED",
+  "default_policy": "deny",
+  "authority": "VAIXLNS",
+  "provider": {
+    "id": "libreyolo26",
+    "name": "LibreYOLO26",
+    "repository": "https://github.com/LibreYOLO/libreyolo26",
+    "library": "https://github.com/LibreYOLO/libreyolo",
+    "model_documentation": "https://www.libreyolo.com/docs/models/libreyolo26",
+    "code_license": "Apache-2.0",
+    "weights_license": "Apache-2.0 (verify exact checkpoint repository and NOTICE)",
+    "library_license": "MIT"
+  },
+  "capabilities": ["vision.object_detection", "vision.instance_segmentation", "vision.pose_estimation", "vision.oriented_boxes", "vision.image_classification"],
+  "model_matrix": {"sizes": ["n", "s", "m", "l", "xl"], "tasks": ["detection", "segmentation", "pose", "obb", "classification"], "count": 25},
+  "runtime": {
+    "adapter": "vision.libreyolo26_adapter:LibreYOLO26Adapter",
+    "mode": "optional_local_inference",
+    "implicit_downloads": false,
+    "training_enabled": false,
+    "camera_access": false,
+    "checkpoint_path": "workspace_confined_local_file",
+    "checkpoint_sha256_required": true,
+    "image_path": "workspace_confined_local_file",
+    "image_max_bytes": 26214400,
+    "checkpoint_max_bytes": 2147483648,
+    "save_outputs": false
+  },
+  "governance": {
+    "default_enabled": false,
+    "approval_required_to_enable": true,
+    "model_outputs": "untrusted_observations",
+    "execution_authority": "VAIXLNS_POLICY_ENGINE",
+    "canonical_promotion": "independent_evidence_and_explicit_authority_required",
+    "external_publication": false
+  },
+  "acceptance_gates": ["adapter_contract_tests", "checkpoint_digest_verification", "task_and_size_validation", "local_dependency_installation", "local_cpu_or_gpu_smoke_test", "representative_validation_dataset", "latency_and_memory_measurement_on_target_hardware", "per-checkpoint-license-review"]
+}

@@ -1,0 +1,35 @@
+name: VAIXLNS LibreYOLO26 Adapter Contract
+
+on:
+  pull_request:
+    paths:
+      - "vision/**"
+      - "config/vision_models.registry.json"
+      - "tests/test_libreyolo26_adapter.py"
+      - "docs/integrations/LIBREYOLO26_VX.md"
+      - ".github/workflows/libreyolo26-adapter-tests.yml"
+  push:
+    branches:
+      - "feat/libreyolo26-vision-integration-v1"
+    paths:
+      - "vision/**"
+      - "config/vision_models.registry.json"
+      - "tests/test_libreyolo26_adapter.py"
+      - ".github/workflows/libreyolo26-adapter-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependency
+        run: python -m pip install --upgrade pip pytest
+      - name: Validate LibreYOLO26 adapter contract
+        run: python -m pytest tests/test_libreyolo26_adapter.py -q
