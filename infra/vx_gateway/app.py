@@ -301,7 +301,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
                 if not isinstance(args, dict) or set(args) != {"path"}:
                     raise RuntimeError("TOOL_ARGUMENTS_INVALID")
                 record(execution_id, "tool_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": grant["expires_at"]})
-                result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=TOOL_TIMEOUT)
+                result = await invoke_mcp_tool(execution_id, args)
                 record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": result["path"], "result_sha256": result["content_sha256"]})
                 tool_messages = list(messages)
                 tool_messages.append({"role": "assistant", "content": "", "tool_calls": [tool_calls[0]]})
@@ -479,7 +479,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
                     if not isinstance(args, dict) or set(args) != {"path"} or not isinstance(args.get("path"), str):
                         raise HTTPException(400, "TOOL_ARGUMENTS_INVALID")
                     record(execution_id, "tool_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": tool_grant["expires_at"]})
-                    tool_result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=TOOL_TIMEOUT)
+                    tool_result = await invoke_mcp_tool(execution_id, args)
                     record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": tool_result["path"], "result_sha256": tool_result["content_sha256"]})
                     tool_messages.append({"role": "assistant", "content": "", "tool_calls": calls[:1]})
                     tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_FUNCTION_NAME, "tool_name": GITHUB_FUNCTION_NAME})
