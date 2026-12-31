@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VAIXLNS · Deep Chat</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#131720;--panel2:#1a202b;--line:#2a3342;--text:#eef2f8;--muted:#9ba8ba;--accent:#8bd5c2;--warn:#f0c878;--danger:#ff9696}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--panel2);color:var(--text);cursor:pointer}button.primary{background:#174d46;border-color:#287c70}button:disabled{opacity:.5;cursor:not-allowed}input,textarea,select{background:#0d121a;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;min-width:0}a{color:var(--accent);text-decoration:none}
+.shell{height:100dvh;display:grid;grid-template-columns:280px minmax(0,1fr) 290px;overflow:hidden}.sidebar,.inspector{background:#10141c;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.inspector{border-inline-end:0;border-inline-start:1px solid var(--line)}.side-head{padding:14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}.brand{font-weight:750}.muted{color:var(--muted);font-size:12px}.side-body{padding:12px;overflow:auto}.session{display:block;width:100%;text-align:right;background:transparent;border-color:transparent;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.session.active,.session:hover{background:#202a38;border-color:#344256}.main{display:flex;flex-direction:column;min-width:0;min-height:0}.topbar{height:58px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:10px}.top-actions{display:flex;gap:8px;align-items:center}.thread{flex:1;overflow:auto;padding:26px max(18px,calc((100% - 850px)/2));}.welcome{max-width:760px;margin:9vh auto 0;text-align:center}.welcome h1{font-size:clamp(25px,4vw,38px);margin:0 0 8px}.welcome p{color:var(--muted)}.messages{display:flex;flex-direction:column;gap:18px;max-width:850px;margin:auto}.message{display:flex;gap:12px;align-items:flex-start}.avatar{width:30px;height:30px;flex:none;border-radius:10px;background:#1b3440;display:grid;place-items:center;color:var(--accent);font-weight:700}.message.user .avatar{background:#333047;color:#d4c6ff}.bubble{min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 13px;border-radius:12px;background:#141a24;border:1px solid #252e3c}.message.user .bubble{background:#1b2230}.composer-wrap{padding:12px 18px 16px}.composer{max-width:900px;margin:auto;border:1px solid #394456;background:#151b25;border-radius:16px;padding:10px;box-shadow:0 10px 40px #0005}.composer textarea{display:block;width:100%;min-height:75px;max-height:220px;resize:vertical;border:0;background:transparent;outline:none;padding:8px}.compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.compose-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.compose-tools select{padding:7px}.tiny{font-size:11px;color:var(--muted)}.status{font-size:12px;color:var(--muted)}.card{padding:11px;border:1px solid var(--line);border-radius:10px;margin-bottom:9px;background:#151b25}.card strong{display:block;margin-bottom:3px}.card p{margin:3px 0;color:var(--muted);font-size:12px}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 8px;color:var(--accent);font-size:11px}.notice{border-inline-start:3px solid var(--warn);padding:8px 10px;background:#292419;border-radius:5px;color:#f2dfb6;font-size:12px;margin:9px 0}.token{width:100%;margin-top:8px}.hide{display:none!important}
+@media(max-width:1050px){.shell{grid-template-columns:240px minmax(0,1fr)}.inspector{display:none}}
+@media(max-width:680px){.shell{grid-template-columns:minmax(0,1fr)}.sidebar{display:none}.thread{padding:18px 12px}.topbar{padding:0 12px}.composer-wrap{padding:8px}.welcome{margin-top:12vh}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <div class="side-head"><div><div class="brand">VAIXLNS</div><div class="muted">Deep Engineering Chat</div></div><button id="newChat" title="محادثة جديدة">＋</button></div>
+ <div class="side-body"><button id="allTools" style="width:100%">استوديو الأدوات والمشاريع</button><h3 class="muted">المحادثات</h3><div id="sessions"></div></div>
+ <div class="side-body" style="border-top:1px solid var(--line)"><a href="/dashboard">مركز التحكم</a> · <a href="/ide">محرر المشاريع</a><input id="apiToken" class="token" type="password" autocomplete="off" placeholder="رمز API (يبقى في الذاكرة فقط)"><button id="applyToken" style="width:100%;margin-top:6px">تطبيق الرمز</button></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div><strong>مساحة العمل الذكية</strong><div class="muted" id="sessionTitle">محادثة جديدة</div></div><div class="top-actions"><span class="pill" id="providerState">النموذج: لم يُفحص</span><button id="openIDE">IDE</button></div></header>
+ <section class="thread" id="thread"><div class="welcome" id="welcome"><h1>ما الذي تريد بناءه اليوم؟</h1><p>اكتب طلبك، حلّل مشروعاً، ابدأ بناء تطبيق، أو اطلب التقاط موقع تملك حق استخدامه.</p><div class="compose-tools" style="justify-content:center"><button data-prompt="حلّل بنية VAIXLNS وحدد أهم النواقص التنفيذية">تحليل المنظومة</button><button data-prompt="أنشئ خطة بناء تطبيق متكامل من وصف طبيعي">بناء تطبيق</button><button data-prompt="افحص هذا الرابط وحدد ما يمكن التقاطه وإعادة بنائه">فهم موقع</button></div></div><div class="messages" id="messages"></div></section>
+ <div class="composer-wrap"><form class="composer" id="composer"><textarea id="prompt" maxlength="20000" placeholder="اكتب رسالة إلى VAIXLNS… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea><div class="compose-bottom"><div class="compose-tools"><select id="mode" aria-label="وضع العمل"><option value="chat">محادثة</option><option value="build">بناء البرامج</option><option value="clone">نسخ موقع مصرح</option><option value="research">بحث وتحليل</option><option value="agent">تشغيل وكيل</option></select><label class="tiny"><input id="authorized" type="checkbox"> أملك الموقع أو لدي إذن بنسخه</label></div><div><span class="tiny" id="sendStatus">محلي أولاً · لا تحويل تلقائي لمزود مدفوع</span> <button class="primary" id="send" type="submit">إرسال ↑</button></div></div></form><div class="tiny" style="text-align:center;margin-top:7px">تُعرض الأدوات والقدرات بحسب حالة اتصالها الفعلية. لا يعني ظهور الأداة أنها متصلة.</div></div>
+</main>
+<aside class="inspector">
+ <div class="side-head"><strong>لوحة السياق والتنفيذ</strong><span class="pill">Live state</span></div>
+ <div class="side-body"><div class="card"><strong>وضع التشغيل</strong><p id="modeInfo">محادثة محلية عبر مزود VAIXLNS المحلي عند توفره.</p></div><div class="card"><strong>الموارد</strong><p>المحادثات والسجل</p><p>الوكلاء والمهام</p><p>محرر المستودع</p><p>Website Intelligence</p><p>موصلات ومزودو النماذج</p></div><div class="card"><strong>حدود التنفيذ</strong><p>التغييرات تحفظ كمسودات. لا دمج أو نشر تلقائي.</p><p>النسخ يقتصر على المصادر المصرح بها.</p></div><div class="card"><strong>حالة الاتصال</strong><p id="health">جارٍ فحص الخدمة…</p><button id="probe" style="width:100%">فحص النموذج المحلي</button></div><div class="card"><strong>الاختصارات</strong><p><a href="/ide">Repository IDE</a></p><p><a href="/dashboard">Unified Control Plane</a></p></div></div>
+</aside>
+</div>
+<script>
+(() => {
+ let token="", sessionId=null, busy=false;
+ const $=id=>document.getElementById(id);
+ const headers=()=>token?{"Authorization":"Bearer "+token}:{"Content-Type":"application/json"};
+ async function api(path,options={}) {
+   const h={...(options.headers||{})};
+   if(token) h.Authorization="Bearer "+token;
+   if(options.body) h["Content-Type"]="application/json";
+   const response=await fetch(path,{...options,headers:h});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok) throw new Error(data.detail||("HTTP_"+response.status));
+   return data;
+ }
+ function addMessage(role,content){
+   $("welcome").classList.add("hide");
+   const row=document.createElement("div");row.className="message "+role;
+   const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"أنت":"VX";
+   const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=content;
+   row.append(avatar,bubble);$("messages").append(row);$("thread").scrollTop=$("thread").scrollHeight;return bubble;
+ }
+ async function refreshSessions(){
+   try{const data=await api("/workspace/sessions?limit=60");$("sessions").replaceChildren();
+     for(const s of data.sessions||[]){const b=document.createElement("button");b.className="session"+(s.id===sessionId?" active":"");b.textContent=s.title;b.onclick=()=>loadSession(s.id);$("sessions").append(b);}
+   }catch(e){$("health").textContent="تعذر تحميل المحادثات: "+e.message;}
+ }
+ async function newSession(title="محادثة جديدة"){
+   const data=await api("/workspace/sessions",{method:"POST",body:JSON.stringify({title})});
+   sessionId=data.session.id;$("sessionTitle").textContent=data.session.title;$("messages").replaceChildren();$("welcome").classList.remove("hide");await refreshSessions();
+ }
+ async function loadSession(id){
+   try{const data=await api("/workspace/sessions/"+encodeURIComponent(id));sessionId=id;$("messages").replaceChildren();$("welcome").classList.add("hide");
+     $("sessionTitle").textContent=data.session?.title||"محادثة";
+     for(const m of data.messages||[])addMessage(m.role==="assistant"?"assistant":"user",m.content);
+     await refreshSessions();
+   }catch(e){addMessage("assistant","تعذر فتح المحادثة: "+e.message);}
+ }
+ async function saveMessage(role,content){if(!sessionId)await newSession(content.slice(0,48)||"محادثة جديدة");return api("/workspace/sessions/"+encodeURIComponent(sessionId)+"/messages",{method:"POST",body:JSON.stringify({role,content})});}
+ async function sendPrompt(){
+   if(busy)return;const prompt=$("prompt").value.trim();if(!prompt)return;
+   busy=true;$("send").disabled=true;$("sendStatus").textContent="جارٍ التنفيذ…";$("prompt").value="";
+   addMessage("user",prompt);
+   try{
+     await saveMessage("user",prompt);
+     const mode=$("mode").value;
+     if(mode==="clone"){
+       if(!$("authorized").checked)throw new Error("يلزم تأكيد ملكية المصدر أو وجود إذن صريح قبل النسخ.");
+       const result=await api("/workspace/clone/from-chat",{method:"POST",body:JSON.stringify({prompt,authorized:true,respect_robots:true})});
+       const reply="اكتمل التقاط الموقع إلى مساحة العمل.\nالمسار: "+result.workspace_relative_path+"\nالصفحات: "+result.capture.pages+" · الموارد: "+result.capture.resources+"\nالحالة: "+result.capture.status+"\nهذه نسخة ثابتة وليست نسخة من الخادم أو قواعد البيانات.";
+       addMessage("assistant",reply);await saveMessage("assistant",reply);
+     }else{
+       const prefix=mode==="build"?"أنت مساعد بناء داخل VAIXLNS. حلّل الطلب إلى مواصفات وخطة وملفات مقترحة. لا تدّع إنشاء ملفات أو تشغيل اختبارات ما لم تنفذها أدوات مخصصة. ":"";
+       const result=await api("/ai/infer",{method:"POST",body:JSON.stringify({prompt:prefix+prompt})});
+       const reply=result.response||result.output||result.text||JSON.stringify(result,null,2);
+       addMessage("assistant",reply);await saveMessage("assistant",reply);
+     }
+   }catch(e){const reply="تعذر إكمال الطلب: "+e.message+"\nتحقق من رمز API واتصال النموذج المحلي، أو من إعدادات الصلاحيات.";addMessage("assistant",reply);await saveMessage("assistant",reply).catch(()=>{});}
+   finally{busy=false;$("send").disabled=false;$("sendStatus").textContent="محلي أولاً · لا تحويل تلقائي لمزود مدفوع";$("prompt").focus();await refreshSessions();}
+ }
+ $("composer").addEventListener("submit",e=>{e.preventDefault();sendPrompt();});
+ $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendPrompt();}});
+ $("newChat").onclick=()=>newSession().catch(e=>addMessage("assistant","تعذر إنشاء جلسة: "+e.message));
+ $("applyToken").onclick=()=>{token=$("apiToken").value.trim();$("apiToken").value="";$("health").textContent=token?"تم ضبط الرمز في ذاكرة الصفحة.":"لم يُضبط رمز.";refreshSessions();};
+ $("openIDE").onclick=()=>location.href="/ide";$("allTools").onclick=()=>location.href="/dashboard";
+ $("probe").onclick=async()=>{try{const p=await api("/ai/providers/local/probe",{method:"POST"});$("providerState").textContent="النموذج: متصل";$("health").textContent=JSON.stringify(p);}catch(e){$("providerState").textContent="النموذج: غير متاح";$("health").textContent=e.message;}};
+ document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("prompt").value=b.dataset.prompt;$("prompt").focus();});
+ $("mode").onchange=()=>{$("modeInfo").textContent={chat:"محادثة محلية عبر المزود المتصل.",build:"صياغة طلب بناء عبر النموذج المحلي؛ إنشاء الملفات يحتاج مسار Build Studio.",clone:"التقاط ثابت لموقع مصرح به فقط، مع احترام robots والحدود.",research:"تحليل عبر النموذج المحلي؛ البحث الخارجي يحتاج موصل بحث متصل.",agent:"وضع الوكيل غير موصول بعد في واجهة الشات."}[$("mode").value];};
+ (async()=>{try{const h=await api("/health");$("health").textContent=h.ok?"خدمة VAIXLNS متاحة":"حالة الخدمة غير مؤكدة";}catch(e){$("health").textContent="الخدمة غير متاحة: "+e.message;}await refreshSessions();})();
+})();
+</script>
+</body></html>
