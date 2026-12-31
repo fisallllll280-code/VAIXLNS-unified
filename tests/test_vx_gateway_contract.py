@@ -95,7 +95,7 @@ class GatewayContractTests(unittest.TestCase):
         reader.assert_not_called()
 
     def test_stream_endpoint_emits_openai_sse(self):
-        async def fake_stream(messages, *, tools):
+        async def fake_stream(messages, *, tools, options=None):
             yield {"message":{"content":"live "}}
             yield {"message":{"content":"stream"}}
         with patch.object(self.gateway, "ollama_stream", fake_stream):
