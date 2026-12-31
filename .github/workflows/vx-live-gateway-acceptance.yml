@@ -1,0 +1,105 @@
+name: VX Live Gateway Acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "infra/vx_gateway/**"
+      - "infra/open_webui/**"
+      - "config/vx_gateway_policy.v1.json"
+      - "tests/live_vx_gateway_acceptance.py"
+      - ".github/workflows/vx-live-gateway-acceptance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vx-live-gateway-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-docker-ollama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install live acceptance client
+        run: python -m pip install -r infra/vx_gateway/requirements.txt
+
+      - name: Resolve and pin runtime images, generate ephemeral credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          OPEN_TAG="ghcr.io/open-webui/open-webui:main"
+          OLLAMA_TAG="ollama/ollama:latest"
+          docker pull "$OPEN_TAG"
+          docker pull "$OLLAMA_TAG"
+          OPEN_DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$OPEN_TAG")"
+          OLLAMA_DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$OLLAMA_TAG")"
+          test "${OPEN_DIGEST#*@sha256:}" != "$OPEN_DIGEST"
+          test "${OLLAMA_DIGEST#*@sha256:}" != "$OLLAMA_DIGEST"
+          WEBUI_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          GATEWAY_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          ADMIN_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          cat > infra/open_webui/.env <<EOF
+          OPEN_WEBUI_IMAGE=$OPEN_DIGEST
+          OLLAMA_IMAGE=$OLLAMA_DIGEST
+          WEBUI_SECRET_KEY=$WEBUI_SECRET
+          VX_GATEWAY_API_KEY=$GATEWAY_SECRET
+          WEBUI_ADMIN_EMAIL=vaixlns-live@local.invalid
+          WEBUI_ADMIN_PASSWORD=$ADMIN_SECRET
+          WEBUI_ADMIN_NAME=VAIXLNS-Live-Acceptance
+          VX_OLLAMA_MODEL=qwen2.5:3b
+          VX_QUEUE_LIMIT=8
+          VX_REQUEST_TIMEOUT_SECONDS=90
+          VX_RETRIES=1
+          OPEN_WEBUI_PORT=3000
+          VX_GATEWAY_PORT=8001
+          VX_FALLBACK_BASE_URL=
+          VX_FALLBACK_MODEL=
+          VX_FALLBACK_API_KEY=
+          EOF
+          chmod 600 infra/open_webui/.env
+          echo "Resolved immutable runtime image digests and generated ephemeral secrets. Values are not printed."
+
+      - name: Build and start the isolated Docker stack
+        working-directory: infra/open_webui
+        run: docker compose --env-file .env -f docker-compose.yml up -d --build
+
+      - name: Wait for Ollama and pull the CPU acceptance model
+        working-directory: infra/open_webui
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            if docker compose --env-file .env -f docker-compose.yml exec -T ollama ollama list >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          docker compose --env-file .env -f docker-compose.yml exec -T ollama ollama pull qwen2.5:3b
+          docker compose --env-file .env -f docker-compose.yml restart vx-gateway
+
+      - name: Run live Open WebUI, VX Gateway, MCP, Ollama, and ledger acceptance
+        working-directory: infra/open_webui
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source .env
+          set +a
+          python ../../tests/live_vx_gateway_acceptance.py
+
+      - name: Capture runtime logs and clean up
+        if: always()
+        working-directory: infra/open_webui
+        shell: bash
+        run: |
+          docker compose --env-file .env -f docker-compose.yml logs --no-color --tail=250 || true
+          docker compose --env-file .env -f docker-compose.yml down -v || true
