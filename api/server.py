@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from infra.durable_store import DurableEventStore
 from infra.vlns_server_client import ServerConfig, VLNSServerClient
+from infra.server_federation import create_federation_router
 from workspace.fabric import WorkspaceFabric
 from workspace.editor import EditorError, WorkspaceEditor
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
@@ -89,6 +90,8 @@ def _authorized(authorization: str | None) -> bool:
 
 def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="VAIXLNS Runtime API", version="1.2.0")
+    federation_db = Path(db_path).with_name(Path(db_path).stem + ".federation.db")
+    app.include_router(create_federation_router(federation_db))
     store = DurableEventStore(db_path)
     root = Path(workspace_root or os.getenv("VAIXLNS_REPO_ROOT", str(Path(__file__).resolve().parents[1]))).resolve()
     default_workspace_db = Path(db_path).with_name(Path(db_path).stem + ".workspace.db")
