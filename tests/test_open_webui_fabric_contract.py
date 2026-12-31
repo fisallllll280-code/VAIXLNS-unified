@@ -31,6 +31,7 @@ class OpenWebUIContractTests(unittest.TestCase):
         self.assertEqual(security["default_new_user_role"], "pending")
         self.assertIn('ENABLE_OLLAMA_API: "false"', self.compose)
         self.assertIn('WEBUI_AUTH: "true"', self.compose)
+        self.assertIn('ENABLE_BEARER_SESSIONS: "true"', self.compose)
         self.assertIn('ENABLE_OLLAMA_API: "false"', self.compose)
         self.assertIn('WEBUI_ADMIN_EMAIL:', self.compose)
         self.assertIn('WEBUI_ADMIN_PASSWORD:', self.compose)
