@@ -21,7 +21,7 @@ Open WebUI is the local interface. VX Gateway is the only model ingress. The gat
 
 Open WebUI → VX Gateway authentication → default-deny policy → execution-bound short-lived grant → Ollama → approved GitHub read-only tool when requested → response verification → hash-linked audit events → response.
 
-The GitHub MCP endpoint is configured as an Open WebUI MCP connector. Workspace Python tools and Functions remain disabled; only external MCP tool servers are enabled. The GitHub connector is read-only and restricted to the configured repository.
+The GitHub MCP endpoint is owned by VX Gateway. When Ollama requests the registered GitHub function, VX Gateway invokes its own Streamable HTTP JSON-RPC `/mcp` endpoint using the same execution ID, validates the short-lived grant, and returns the bounded read-only result to the model. Open WebUI-side plugins, external tool servers, Python Tools, and Functions remain disabled so no parallel tool path can bypass gateway policy.
 
 ## Local bootstrap (Windows)
 
