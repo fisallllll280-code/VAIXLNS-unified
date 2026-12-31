@@ -16,6 +16,7 @@ on:
   push:
     branches:
       - "feat/website-intelligence-native-v1"
+      - "feat/system-integrator-autofix-v1"
     paths:
       - "api/server.py"
       - "workspace/editor.py"
