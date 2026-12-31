@@ -1,0 +1,44 @@
+name: vaixlns-local-ai-fabric
+
+services:
+  ollama:
+    image: ${OLLAMA_IMAGE:?Set OLLAMA_IMAGE to a verified immutable digest in .env}
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - ai_internal
+    # Deliberately do not publish Ollama's API port to the host or LAN.
+
+  open-webui:
+    image: ${OPEN_WEBUI_IMAGE:?Set OPEN_WEBUI_IMAGE to a verified immutable digest in .env}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      - ollama
+    ports:
+      - "127.0.0.1:${OPEN_WEBUI_PORT:-3000}:8080"
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+      WEBUI_AUTH: "true"
+      ENABLE_SIGNUP: "false"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_PERSISTENT_CONFIG: "false"
+      ENABLE_PLUGINS: "false"
+      ENABLE_CODE_EXECUTION: "false"
+      ENABLE_CODE_INTERPRETER: "false"
+      ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS: "false"
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - open_webui_data:/app/backend/data
+    networks:
+      - ai_internal
+
+networks:
+  ai_internal:
+    driver: bridge
+
+volumes:
+  ollama_models:
+  open_webui_data:
