@@ -10,7 +10,8 @@
     "never_bypass_provider_authentication_or_entitlements": true,
     "access_tokens": "ephemeral_runtime_only",
     "provider_secrets": "forbidden_in_source_control_and_logs",
-    "manual_key_entry": "not_required_for_federated_profiles; blocked_for_credentialless_only_mode"
+    "manual_key_entry": "not_required_for_federated_profiles; blocked_for_credentialless_only_mode",
+    "automatic_provider_fallback": false
   },
   "providers": [
     {
