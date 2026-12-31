@@ -83,3 +83,55 @@ def test_skill_compiler_creates_non_executable_draft():
 def test_skill_compiler_rejects_empty_procedure():
     with pytest.raises(VaultError, match="INVALID_SKILL_STEPS"):
         compile_skill_draft(name="Empty", purpose="No steps", steps=[])
+
+
+def test_current_note_state_detects_post_write_tampering(tmp_path):
+    vault = make_vault(tmp_path)
+    vault.write_note("notes/Alpha.md", "original")
+    assert vault.verify_current_notes()
+    (tmp_path / "notes" / "Alpha.md").write_text("changed", encoding="utf-8")
+    assert not vault.verify_current_notes()
+
+
+def test_current_note_state_accepts_latest_overwrite(tmp_path):
+    vault = make_vault(tmp_path)
+    vault.write_note("notes/Alpha.md", "first")
+    vault.write_note("notes/Alpha.md", "second")
+    assert vault.verify_current_notes()
+
+from integrations.knowledge_vault import AgentCapabilities, KnowledgeVaultAgentGateway
+
+
+def test_agent_gateway_enforces_separate_scopes(tmp_path):
+    vault = make_vault(tmp_path)
+    vault.write_note("notes/public.md", "safe")
+    gateway = KnowledgeVaultAgentGateway(
+        vault, AgentCapabilities(read_paths=("notes",), write_paths=("skills/drafts",))
+    )
+    assert gateway.dispatch({"operation": "read_note", "path": "notes/public.md"})["content"] == "safe"
+    with pytest.raises(AccessDenied, match="AGENT_WRITE_SCOPE_DENIED"):
+        gateway.dispatch({"operation": "write_note", "path": "notes/public.md", "content": "overwrite"})
+
+
+def test_agent_gateway_creates_inert_skill_draft_only(tmp_path):
+    gateway = KnowledgeVaultAgentGateway(make_vault(tmp_path))
+    result = gateway.dispatch({
+        "operation": "create_skill_draft", "name": "Research Digest",
+        "purpose": "Summarize approved sources.", "steps": ["Read source", "Cite claims"],
+        "source_refs": ["source:abc"],
+    })
+    assert result["status"] == "draft_created"
+    assert result["execution"] == "disabled"
+    assert result["approval_required"] is True
+
+
+def test_agent_gateway_rejects_unknown_execution_operation(tmp_path):
+    gateway = KnowledgeVaultAgentGateway(make_vault(tmp_path))
+    with pytest.raises(AccessDenied, match="AGENT_OPERATION_NOT_ALLOWED"):
+        gateway.dispatch({"operation": "execute_skill", "path": "skills/drafts/a.md"})
+
+
+def test_agent_gateway_rejects_extra_request_fields(tmp_path):
+    gateway = KnowledgeVaultAgentGateway(make_vault(tmp_path))
+    with pytest.raises(VaultError, match="INVALID_AGENT_REQUEST"):
+        gateway.dispatch({"operation": "read_note", "path": "notes/a.md", "shell": "no"})
