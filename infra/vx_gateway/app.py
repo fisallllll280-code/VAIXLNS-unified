@@ -371,6 +371,29 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="VAIXLNS VX Gateway", version="0.1.0", lifespan=lifespan)
 
+async def invoke_mcp_tool(execution_id: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Invoke the registered MCP tool through the gateway's Streamable HTTP JSON-RPC endpoint."""
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://vx-gateway",
+                                 timeout=TOOL_TIMEOUT + 2, trust_env=False) as client:
+        response = await client.post("/mcp",
+            headers={"Authorization": "Bearer " + API_KEY},
+            json={"jsonrpc": "2.0", "id": execution_id, "method": "tools/call",
+                  "params": {"name": GITHUB_TOOL, "arguments": arguments,
+                             "execution_id": execution_id}})
+        response.raise_for_status()
+        envelope = response.json()
+    result = envelope.get("result") or {}
+    if envelope.get("error") or result.get("isError"):
+        raise RuntimeError("MCP_TOOL_EXECUTION_FAILED")
+    content = result.get("content") or []
+    if not content or not isinstance(content[0].get("text"), str):
+        raise RuntimeError("MCP_TOOL_RESULT_INVALID")
+    decoded = json.loads(content[0]["text"])
+    if not isinstance(decoded, dict) or not isinstance(decoded.get("content"), str):
+        raise RuntimeError("MCP_TOOL_RESULT_INVALID")
+    return decoded
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "model_configured": bool(MODEL), "ledger_integrity": bool(ledger and ledger.verify_integrity())}
