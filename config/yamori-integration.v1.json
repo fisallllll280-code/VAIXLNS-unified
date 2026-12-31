@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "id": "VAIXLNS-YAMORI-INTEGRATION-001",
+  "authority": "VAIXLNS",
+  "lifecycle": "PROPOSED",
+  "purpose": "Use Yamori as a read-only code-intelligence and agent-session observability adapter without making its project map or cache canonical.",
+  "upstream": {
+    "repository": "https://github.com/cowana-ai/yamori",
+    "website": "https://try-yamori.dev/",
+    "license": "MIT",
+    "supported_languages": [
+      "python",
+      "javascript",
+      "typescript",
+      "go",
+      "rust",
+      "java"
+    ]
+  },
+  "policy": {
+    "execution": "disabled",
+    "writes": "disabled",
+    "canonical_authority": "VAIXLNS",
+    "imported_data": "untrusted",
+    "secret_handling": "Yamori credentials are not stored by VAIXLNS",
+    "model_calls": "explicitly user/provider controlled",
+    "source_scope": "project-local"
+  },
+  "capabilities": [
+    {
+      "id": "code_map",
+      "state": "DISCOVERED",
+      "mode": "read_only",
+      "description": "Read Yamori-generated code map/pseudocode outputs when supplied by a trusted local integration."
+    },
+    {
+      "id": "agent_session_diff",
+      "state": "DISCOVERED",
+      "mode": "read_only",
+      "description": "Compare agent-session evidence with repository diffs."
+    },
+    {
+      "id": "mcp_observation",
+      "state": "DISCOVERED",
+      "mode": "read_only",
+      "description": "Consume Yamori MCP metadata as external evidence."
+    },
+    {
+      "id": "change_proposal",
+      "state": "BLOCKED",
+      "mode": "write",
+      "description": "Yamori change proposals are advisory and cannot directly mutate VAIXLNS canonical state."
+    }
+  ],
+  "acceptance": {
+    "required": [
+      "adapter_contract_test",
+      "provenance_record",
+      "untrusted_boundary_test",
+      "no_secret_persistence_test"
+    ],
+    "promotion": [
+      "implemented",
+      "tested",
+      "verified"
+    ],
+    "canonical": false
+  }
+}
