@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaixlns
+  labels:
+    app.kubernetes.io/name: vaixlns
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vaixlns
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vaixlns
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: control-plane
+          image: ghcr.io/fisallllll280-code/vaixlns-unified:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: VAIXLNS_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: vaixlns-runtime-secrets
+                  key: api-token
+            - name: VAIXLNS_AGENT_RUNTIME_ENABLED
+              value: "true"
+            - name: VAIXLNS_DB_PATH
+              value: /data/events.db
+            - name: VAIXLNS_WORKSPACE_DB_PATH
+              value: /data/workspace.db
+            - name: VAIXLNS_AGENT_QUEUE_DB_PATH
+              value: /data/agent-jobs.db
+            - name: VAIXLNS_REPO_ROOT
+              value: /app
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vaixlns-data
