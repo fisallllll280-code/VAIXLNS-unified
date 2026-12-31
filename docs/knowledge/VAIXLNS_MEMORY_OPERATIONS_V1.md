@@ -17,3 +17,19 @@ A repeated workflow may be captured as a skill draft. A draft is inert documenta
 
 ## Retention and recovery
 Back up the vault and audit ledger together. Periodically verify the hash chain and test restoration. A hash chain detects many edits but does not replace immutable remote backups or signed checkpoints.
+
+
+## Initialize and open in Obsidian
+
+Run:
+
+```python
+from integrations.knowledge_vault import initialize_vault
+
+result = initialize_vault("./VAIXLNS-Vault")
+print(result)
+```
+
+Then open the created `VAIXLNS-Vault` folder in Obsidian. Initialization creates `notes/`, `sources/`, `skills/drafts/`, `.vaixlns/`, and starter index notes. Existing starter notes are preserved by default; use overwrite only when you explicitly intend to replace them. The initializer writes starter notes through the same event-ledger path as ordinary notes.
+
+The vault is ordinary Markdown and does not require Obsidian to run. Obsidian plugin settings and synchronization remain user-controlled.
