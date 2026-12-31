@@ -1,0 +1,31 @@
+name: Knowledge Vault Contract Tests
+
+on:
+  pull_request:
+    paths:
+      - "integrations/knowledge_vault/**"
+      - "tests/test_knowledge_vault.py"
+      - ".github/workflows/knowledge-vault-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  knowledge-vault:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependency
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Run isolated knowledge vault tests
+        run: python -m pytest -q tests/test_knowledge_vault.py
