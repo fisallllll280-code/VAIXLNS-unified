@@ -31,6 +31,9 @@ class OpenWebUIContractTests(unittest.TestCase):
         self.assertEqual(security["default_new_user_role"], "pending")
         self.assertIn('ENABLE_OLLAMA_API: "false"', self.compose)
         self.assertIn('WEBUI_AUTH: "true"', self.compose)
+        self.assertIn('ENABLE_OLLAMA_API: "false"', self.compose)
+        self.assertIn('WEBUI_ADMIN_EMAIL:', self.compose)
+        self.assertIn('WEBUI_ADMIN_PASSWORD:', self.compose)
         self.assertIn('ENABLE_SIGNUP: "false"', self.compose)
 
     def test_sensitive_execution_surfaces_disabled_by_default(self):
@@ -58,9 +61,16 @@ class OpenWebUIContractTests(unittest.TestCase):
 
     def test_secrets_and_images_are_placeholders_not_credentials(self):
         self.assertIn("WEBUI_SECRET_KEY=REPLACE_WITH_RANDOM_SECRET", self.env_example)
+        self.assertIn("WEBUI_ADMIN_PASSWORD=REPLACE_WITH_LOCAL_ADMIN_PASSWORD", self.env_example)
         self.assertIn("OPEN_WEBUI_IMAGE=ghcr.io/open-webui/open-webui@sha256:", self.env_example)
         self.assertIn("OLLAMA_IMAGE=ollama/ollama@sha256:", self.env_example)
         self.assertNotIn("sk-", self.env_example)
+
+    def test_live_acceptance_runner_exercises_real_stack(self):
+        runner = (ROOT / "infra" / "open_webui" / "run-local.ps1").read_text(encoding="utf-8")
+        for marker in ("docker compose", "/api/chat/completions", "/mcp", "TAMPER_DETECTED=true", "Ollama recovery"):
+            self.assertIn(marker, runner)
+        self.assertIn("WEBUI_ADMIN_PASSWORD", runner)
 
     def test_direct_ollama_path_is_explicitly_not_governed(self):
         governance = self.contract["governance"]
