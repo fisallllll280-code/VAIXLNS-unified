@@ -16,6 +16,7 @@ from infra.vlns_server_client import ServerConfig, VLNSServerClient
 from workspace.fabric import WorkspaceFabric
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
 from integrations.connector_runtime.registry import ConnectorRegistry
+from integrations.provider_runtime import LocalProvider, ProviderUnavailable
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -48,6 +49,11 @@ class WorkspaceMessageRequest(BaseModel):
 
 class WorkspaceIndexRequest(BaseModel):
     extra_roots: list[str] = Field(default_factory=list, max_length=10)
+
+
+class LocalInferenceRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=8000)
+    model: str | None = Field(default=None, max_length=200)
 
 
 class WorkspaceAgentRunRequest(BaseModel):
@@ -212,6 +218,29 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "providers": providers,
             "provider_manifest_status": provider_manifest.get("status", "unknown"),
         }
+
+    @app.get("/ai/providers/status")
+    def ai_provider_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"providers": [LocalProvider().status()],
+                "policy": {"default": "deny", "local_only": True,
+                           "paid_calls_enabled": False, "automatic_fallback": False}}
+
+    @app.post("/ai/providers/local/probe")
+    def ai_provider_probe(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        return LocalProvider().probe()
+
+    @app.post("/ai/infer")
+    def ai_infer(request: LocalInferenceRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return LocalProvider().infer(request.prompt, request.model)
+        except ProviderUnavailable as exc:
+            code = str(exc)
+            status_code = 503 if code in {"LOCAL_PROVIDER_NOT_CONFIGURED", "LOCAL_PROVIDER_UNREACHABLE"} else 422
+            raise HTTPException(status_code=status_code, detail=code) from None
 
     @app.get("/workspace/overview")
     def workspace_overview(authorization: str | None = Header(default=None)) -> dict[str, Any]:
