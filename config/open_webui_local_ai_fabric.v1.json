@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "contract_id": "VAIXLNS-LOCAL-AI-FABRIC-001",
-  "status": "SANDBOX_FOUNDATION_NOT_GOVERNED_RUNTIME",
+  "status": "SANDBOX_GATEWAY_IMPLEMENTED_RUNTIME_NOT_VERIFIED",
   "interface": {
     "product": "Open WebUI",
     "role": "self_hosted_user_interface",
@@ -36,8 +36,8 @@
   "governance": {
     "default_admission": "sandbox_only",
     "sensitive_data_allowed": false,
-    "direct_ollama_calls_bypass_vx_audit_gateway": true,
-    "production_enablement": "blocked_until_vx_openai_compatible_gateway_and_audit_path_are_verified",
+    "direct_ollama_calls_bypass_vx_audit_gateway": false,
+    "production_enablement": "blocked_until_live_gateway_ollama_mcp_and_audit_acceptance_pass",
     "canonical_promotion": "forbidden_without_proof_and_authority_receipt"
   },
   "acceptance_gates": [
