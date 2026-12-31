@@ -1,0 +1,26 @@
+name: Open WebUI Fabric Contracts
+
+on:
+  pull_request:
+    paths:
+      - "infra/open_webui/**"
+      - "config/open_webui_local_ai_fabric.v1.json"
+      - "docs/OPEN_WEBUI_LOCAL_AI_FABRIC_V1.md"
+      - "tests/test_open_webui_fabric_contract.py"
+      - ".github/workflows/open-webui-fabric-contracts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate machine-readable contract
+        run: python -m json.tool config/open_webui_local_ai_fabric.v1.json
+      - name: Run safety contract tests
+        run: python -m unittest discover -s tests -p "test_open_webui_fabric_contract.py" -v
