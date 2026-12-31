@@ -124,6 +124,54 @@ def github_read(path: str) -> dict[str, Any]:
         content = content[:12000] + "\n[TRUNCATED]"
     return {"path": path, "content": content, "sha": data.get("sha"), "content_sha256": hashlib.sha256(content.encode()).hexdigest()}
 
+def cloud_fallback_allowed(body: dict[str, Any]) -> bool:
+    cfg = POLICY.get("cloud_fallback", {})
+    base = os.getenv("VX_FALLBACK_BASE_URL", "").rstrip("/")
+    return bool(cfg.get("enabled") is True
+                and cfg.get("requires_explicit_request_consent") is True
+                and body.get("cloud_fallback_consent") is True
+                and body.get("data_classification") == "public"
+                and base.startswith("https://")
+                and os.getenv("VX_FALLBACK_API_KEY")
+                and os.getenv("VX_FALLBACK_MODEL"))
+
+async def cloud_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
+    if not os.getenv("VX_FALLBACK_API_KEY") or not os.getenv("VX_FALLBACK_MODEL"):
+        raise RuntimeError("CLOUD_FALLBACK_NOT_CONFIGURED")
+    base = os.getenv("VX_FALLBACK_BASE_URL", "").rstrip("/")
+    if not base.startswith("https://"):
+        raise RuntimeError("CLOUD_FALLBACK_URL_REJECTED")
+    async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
+        response = await client.post(base + "/chat/completions",
+            headers={"Authorization": "Bearer " + os.environ["VX_FALLBACK_API_KEY"]},
+            json={"model": os.environ["VX_FALLBACK_MODEL"], "messages": messages, "stream": False})
+        response.raise_for_status()
+        data = response.json()
+    content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+    return {"message": {"role": "assistant", "content": content}, "_vx_provider": "cloud_fallback"}
+
+async def cloud_stream(messages: list[dict[str, Any]]):
+    if not os.getenv("VX_FALLBACK_API_KEY") or not os.getenv("VX_FALLBACK_MODEL"):
+        raise RuntimeError("CLOUD_FALLBACK_NOT_CONFIGURED")
+    base = os.getenv("VX_FALLBACK_BASE_URL", "").rstrip("/")
+    if not base.startswith("https://"):
+        raise RuntimeError("CLOUD_FALLBACK_URL_REJECTED")
+    async with httpx.AsyncClient(timeout=httpx.Timeout(TIMEOUT), follow_redirects=False) as client:
+        async with client.stream("POST", base + "/chat/completions",
+            headers={"Authorization": "Bearer " + os.environ["VX_FALLBACK_API_KEY"]},
+            json={"model": os.environ["VX_FALLBACK_MODEL"], "messages": messages, "stream": True}) as response:
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                raw = line[5:].strip()
+                if raw == "[DONE]":
+                    break
+                item = json.loads(raw)
+                content = item.get("choices", [{}])[0].get("delta", {}).get("content") or ""
+                if content:
+                    yield {"message": {"content": content}}
+
 async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool):
     global failure_count, circuit_open_until
     if not MODEL or not policy_allows_model(MODEL):
@@ -163,25 +211,37 @@ async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool):
                 raise RuntimeError("OLLAMA_UNAVAILABLE") from exc
             await asyncio.sleep(0.25 * (2 ** attempt))
 
-async def stream_completion(execution_id: str, messages: list[dict[str, Any]]):
+async def stream_completion(execution_id: str, messages: list[dict[str, Any]], request_body: dict[str, Any]):
     response_id = "chatcmpl-" + execution_id
     created = int(time.time())
     collected: list[str] = []
+    served_model = MODEL
     def event(delta: dict[str, Any], finish: str | None = None) -> str:
         payload = {"id": response_id, "object": "chat.completion.chunk", "created": created,
-                   "model": MODEL, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+                   "model": served_model, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
         return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
     yield event({"role": "assistant"})
     try:
         async with semaphore:
             tool_calls: list[dict[str, Any]] = []
-            async for item in ollama_stream(messages, tools=True):
-                message = item.get("message") or {}
-                content = message.get("content") or ""
-                if content:
-                    collected.append(content)
-                    yield event({"content": content})
-                tool_calls.extend(message.get("tool_calls") or [])
+            try:
+                async for item in ollama_stream(messages, tools=True):
+                    message = item.get("message") or {}
+                    content = message.get("content") or ""
+                    if content:
+                        collected.append(content)
+                        yield event({"content": content})
+                    tool_calls.extend(message.get("tool_calls") or [])
+            except RuntimeError:
+                if collected or not cloud_fallback_allowed(request_body):
+                    raise
+                served_model = os.environ["VX_FALLBACK_MODEL"]
+                record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": served_model, "data_classification": "public"})
+                async for item in cloud_stream(messages):
+                    content = (item.get("message") or {}).get("content") or ""
+                    if content:
+                        collected.append(content)
+                        yield event({"content": content})
             if tool_calls:
                 if len(tool_calls) > 1:
                     raise RuntimeError("TOOL_CALL_LIMIT_EXCEEDED")
@@ -309,10 +369,16 @@ async def completions(request: Request, authorization: str | None = Header(defau
         record(execution_id, "result", "REJECTED", {"reason": "QUEUE_FULL"})
         raise HTTPException(429, "QUEUE_FULL")
     if body.get("stream") is True:
-        return StreamingResponse(stream_completion(execution_id, messages), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        return StreamingResponse(stream_completion(execution_id, messages, body), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
     try:
         async with semaphore:
-            first = await asyncio.wait_for(ollama_chat(messages, tools=True), timeout=TIMEOUT + 2)
+            try:
+                first = await asyncio.wait_for(ollama_chat(messages, tools=True), timeout=TIMEOUT + 2)
+            except RuntimeError:
+                if not cloud_fallback_allowed(body):
+                    raise
+                first = await asyncio.wait_for(cloud_chat(messages), timeout=TIMEOUT + 2)
+                record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": os.environ["VX_FALLBACK_MODEL"], "data_classification": "public"})
             calls = first.get("message", {}).get("tool_calls", []) or []
             if calls:
                 tool_messages = list(messages)
