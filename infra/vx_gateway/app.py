@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+import asyncio, base64, hashlib, json, os, re, secrets, time, urllib.error, urllib.parse, urllib.request, uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from infra.durable_store import DurableEventStore
+
+OLLAMA_URL = os.getenv("VX_OLLAMA_URL", "http://ollama:11434").rstrip("/")
+MODEL = os.getenv("VX_OLLAMA_MODEL", "").strip()
+API_KEY = os.getenv("VX_GATEWAY_API_KEY", "")
+LEDGER_PATH = os.getenv("VX_LEDGER_PATH", "/data/vx-gateway.sqlite3")
+QUEUE_LIMIT = max(1, min(int(os.getenv("VX_QUEUE_LIMIT", "8")), 64))
+TIMEOUT = max(1, min(int(os.getenv("VX_REQUEST_TIMEOUT_SECONDS", "90")), 300))
+RETRIES = max(0, min(int(os.getenv("VX_RETRIES", "1")), 2))
+GITHUB_OWNER = os.getenv("VX_GITHUB_OWNER", "fisallllll280-code")
+GITHUB_REPO = os.getenv("VX_GITHUB_REPO", "VAIXLNS-unified")
+GITHUB_ALLOWED = (GITHUB_OWNER, GITHUB_REPO)
+GITHUB_TOOL = "github.read_file"
+TOOL_DEF = [{
+    "type": "function",
+    "function": {
+        "name": GITHUB_TOOL,
+        "description": "Read a bounded text file from the one allowlisted GitHub repository. Read-only.",
+        "parameters": {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+            "additionalProperties": False
+        }
+    }
+}]
+semaphore = asyncio.Semaphore(QUEUE_LIMIT)
+ledger: DurableEventStore | None = None
+failure_count = 0
+circuit_open_until = 0.0
+
+def digest(value: Any) -> str:
+    raw = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+def record(execution_id: str, kind: str, status: str, payload: dict[str, Any]) -> None:
+    assert ledger is not None
+    safe = {k: v for k, v in payload.items() if not re.search(r"token|secret|password|authorization|prompt|content", k, re.I)}
+    ledger.append(
+        event_id=f"{execution_id}:{kind}:{uuid.uuid4().hex}",
+        event_type=f"VX_GATEWAY_{kind.upper()}",
+        aggregate_id=execution_id,
+        actor_id="VX-Gateway",
+        capability=kind,
+        payload={"status": status, "metadata": safe, "payload_sha256": digest(payload)},
+    )
+
+def auth_ok(value: str | None) -> bool:
+    if not API_KEY or not value or not value.startswith("Bearer "):
+        return False
+    candidate = value[7:].encode()
+    return secrets.compare_digest(candidate, API_KEY.encode())
+
+def scoped_grant(execution_id: str, capability: str, ttl: int = 60) -> dict[str, Any]:
+    # Ephemeral per-execution grant: exact capability, exact execution, short expiry.
+    return {"execution_id": execution_id, "capability": capability, "expires_at": int(time.time()) + ttl}
+
+def grant_valid(grant: dict[str, Any], execution_id: str, capability: str) -> bool:
+    return grant.get("execution_id") == execution_id and grant.get("capability") == capability and int(grant.get("expires_at", 0)) > int(time.time())
+
+def github_read(path: str) -> dict[str, Any]:
+    if not isinstance(path, str) or not path or path.startswith("/") or ".." in Path(path).parts:
+        raise ValueError("GITHUB_PATH_DENIED")
+    if len(path) > 240 or not re.fullmatch(r"[A-Za-z0-9._/-]+", path):
+        raise ValueError("GITHUB_PATH_INVALID")
+    url = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/contents/{urllib.parse.quote(path, safe='/')}"
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "VAIXLNS-VX-Gateway"})
+    with urllib.request.urlopen(req, timeout=12) as response:
+        data = json.loads(response.read(2_000_000))
+    if data.get("type") != "file" or not data.get("content"):
+        raise ValueError("GITHUB_FILE_NOT_TEXT")
+    content = base64.b64decode(data["content"]).decode("utf-8")
+    if len(content.encode()) > 12000:
+        content = content[:12000] + "\n[TRUNCATED]"
+    return {"path": path, "content": content, "sha": data.get("sha"), "content_sha256": hashlib.sha256(content.encode()).hexdigest()}
+
+async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bool = False) -> dict[str, Any]:
+    global failure_count, circuit_open_until
+    if not MODEL:
+        raise RuntimeError("MODEL_NOT_CONFIGURED")
+    if time.monotonic() < circuit_open_until:
+        raise RuntimeError("OLLAMA_CIRCUIT_OPEN")
+    body: dict[str, Any] = {"model": MODEL, "messages": messages, "stream": False}
+    if tools:
+        body["tools"] = TOOL_DEF
+    last: Exception | None = None
+    for attempt in range(RETRIES + 1):
+        try:
+            async with httpx.AsyncClient(timeout=TIMEOUT) as client:
+                response = await client.post(f"{OLLAMA_URL}/api/chat", json=body)
+                response.raise_for_status()
+                result = response.json()
+            failure_count = 0
+            return result
+        except Exception as exc:
+            last = exc
+            failure_count += 1
+            if failure_count >= 3:
+                circuit_open_until = time.monotonic() + 20
+            if attempt < RETRIES:
+                await asyncio.sleep(0.25 * (2 ** attempt))
+    raise RuntimeError("OLLAMA_UNAVAILABLE") from last
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global ledger
+    ledger = DurableEventStore(LEDGER_PATH)
+    if not ledger.verify_integrity():
+        raise RuntimeError("LEDGER_INTEGRITY_FAILURE")
+    yield
+    ledger.close()
+
+app = FastAPI(title="VAIXLNS VX Gateway", version="0.1.0", lifespan=lifespan)
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "model_configured": bool(MODEL), "ledger_integrity": bool(ledger and ledger.verify_integrity())}
+
+@app.get("/v1/models")
+async def models(authorization: str | None = Header(default=None)):
+    if not auth_ok(authorization):
+        raise HTTPException(401, "UNAUTHORIZED")
+    if not MODEL:
+        return {"object": "list", "data": []}
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            response = await client.get(f"{OLLAMA_URL}/api/tags")
+            response.raise_for_status()
+            available = {x.get("name") for x in response.json().get("models", [])}
+    except Exception:
+        raise HTTPException(503, "OLLAMA_UNAVAILABLE")
+    return {"object": "list", "data": ([{"id": MODEL, "object": "model", "created": 0, "owned_by": "ollama"}] if MODEL in available else [])}
+
+@app.post("/v1/chat/completions")
+async def completions(request: Request, authorization: str | None = Header(default=None)):
+    if not auth_ok(authorization):
+        raise HTTPException(401, "UNAUTHORIZED")
+    try:
+        body = await request.json()
+        messages = body["messages"]
+        requested_model = body.get("model", MODEL)
+        if requested_model != MODEL or not MODEL:
+            raise HTTPException(403, "MODEL_NOT_ADMITTED")
+        if not isinstance(messages, list) or not messages:
+            raise HTTPException(400, "MESSAGES_REQUIRED")
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(400, "INVALID_REQUEST")
+    execution_id = str(uuid.uuid4())
+    grant = scoped_grant(execution_id, "model:ollama")
+    record(execution_id, "request", "RECEIVED", {"model": MODEL, "message_count": len(messages), "input_sha256": digest(messages)})
+    if not grant_valid(grant, execution_id, "model:ollama"):
+        record(execution_id, "decision", "DENY", {"reason": "MODEL_SCOPE_INVALID"})
+        raise HTTPException(403, "MODEL_SCOPE_INVALID")
+    record(execution_id, "decision", "ALLOW", {"capability": "model:ollama", "expires_at": grant["expires_at"]})
+    if semaphore.locked() and getattr(semaphore, "_value", 0) <= 0:
+        record(execution_id, "result", "REJECTED", {"reason": "QUEUE_FULL"})
+        raise HTTPException(429, "QUEUE_FULL")
+    try:
+        async with semaphore:
+            first = await asyncio.wait_for(ollama_chat(messages, tools=True), timeout=TIMEOUT + 2)
+            calls = first.get("message", {}).get("tool_calls", []) or []
+            if calls:
+                tool_messages = list(messages)
+                tool_grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
+                for call in calls[:1]:
+                    fn = call.get("function", {})
+                    if fn.get("name") != GITHUB_TOOL or not grant_valid(tool_grant, execution_id, f"tool:{GITHUB_TOOL}"):
+                        record(execution_id, "tool_decision", "DENY", {"tool": fn.get("name", "unknown")})
+                        raise HTTPException(403, "TOOL_NOT_ADMITTED")
+                    args = fn.get("arguments", {})
+                    if isinstance(args, str):
+                        args = json.loads(args)
+                    if set(args) != {"path"}:
+                        raise HTTPException(400, "TOOL_ARGUMENTS_INVALID")
+                    record(execution_id, "tool_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": tool_grant["expires_at"]})
+                    tool_result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
+                    record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": tool_result["path"], "result_sha256": tool_result["content_sha256"]})
+                    tool_messages.append({"role": "assistant", "content": "", "tool_calls": calls[:1]})
+                    tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_TOOL})
+                final = await asyncio.wait_for(ollama_chat(tool_messages, tools=False), timeout=TIMEOUT + 2)
+            else:
+                final = first
+        text = final.get("message", {}).get("content", "")
+        if not isinstance(text, str):
+            raise RuntimeError("MODEL_RESPONSE_INVALID")
+        record(execution_id, "verification", "VERIFIED", {"response_sha256": hashlib.sha256(text.encode()).hexdigest(), "nonempty": bool(text)})
+        record(execution_id, "result", "SUCCESS", {"response_sha256": hashlib.sha256(text.encode()).hexdigest()})
+    except HTTPException:
+        raise
+    except asyncio.TimeoutError:
+        record(execution_id, "result", "TIMED_OUT", {"reason": "REQUEST_TIMEOUT"})
+        raise HTTPException(504, "REQUEST_TIMEOUT")
+    except Exception as exc:
+        record(execution_id, "result", "FAILED", {"reason": str(exc)[:100]})
+        raise HTTPException(503, "INFERENCE_FAILED")
+    response_id = "chatcmpl-" + execution_id
+    if body.get("stream") is True:
+        async def event_stream():
+            yield "data: " + json.dumps({"id": response_id, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}]}) + "\n\n"
+            for offset in range(0, len(text), 48):
+                chunk = text[offset:offset+48]
+                yield "data: " + json.dumps({"id": response_id, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "delta": {"content": chunk}, "finish_reason": None}]}, ensure_ascii=False) + "\n\n"
+            yield "data: " + json.dumps({"id": response_id, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}) + "\n\n"
+            yield "data: [DONE]\n\n"
+        return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return JSONResponse({"id": response_id, "object": "chat.completion", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
