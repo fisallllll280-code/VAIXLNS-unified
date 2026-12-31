@@ -7,6 +7,9 @@ on:
       - "website_intelligence/**"
       - "workspace/chat_intake.py"
       - "api/server.py"
+      - "workspace/chat.html"
+      - "workspace/dashboard.html"
+      - "docs/platform/VAIXLNS_DEEP_CHAT_PLATFORM_V1.md"
       - "tests/test_chat_intake.py"
       - "tests/test_website_intelligence_capture.py"
       - "language/examples/website_intelligence.vxsl"
@@ -15,6 +18,12 @@ on:
     branches: ["main"]
     paths:
       - "website_intelligence/**"
+      - "workspace/chat_intake.py"
+      - "api/server.py"
+      - "workspace/chat.html"
+      - "workspace/dashboard.html"
+      - "docs/platform/VAIXLNS_DEEP_CHAT_PLATFORM_V1.md"
+      - "tests/test_chat_intake.py"
       - "tests/test_website_intelligence_capture.py"
       - "language/examples/website_intelligence.vxsl"
       - ".github/workflows/website-intelligence-tests.yml"
