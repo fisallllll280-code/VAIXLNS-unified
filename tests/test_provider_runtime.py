@@ -29,3 +29,8 @@ def test_inference_uses_local_openai_compatible_contract():
 def test_inference_requires_model():
     with pytest.raises(ProviderUnavailable,match="LOCAL_MODEL_NOT_CONFIGURED"):
         LocalProvider(base_url="http://127.0.0.1:11434").infer("hello")
+
+def test_local_provider_accepts_explicitly_allowlisted_compose_service(monkeypatch):
+    monkeypatch.setenv("VAIXLNS_LOCAL_LLM_ALLOWED_HOSTS", "ollama")
+    provider=LocalProvider(base_url="http://ollama:11434",model="local-model")
+    assert provider._validated_base()=="http://ollama:11434"
