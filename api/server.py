@@ -18,6 +18,7 @@ from workspace.editor import EditorError, WorkspaceEditor
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
 from integrations.connector_runtime.registry import ConnectorRegistry
 from integrations.provider_runtime import LocalProvider, ProviderUnavailable
+from workspace.chat_intake import ChatIntakeError, capture_from_chat
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -61,6 +62,12 @@ class WorkspaceAgentRunRequest(BaseModel):
     agent_id: str = Field(min_length=1, max_length=80)
     task: str = Field(min_length=1, max_length=4000)
     session_id: str | None = None
+
+
+class ChatCloneRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=20000)
+    authorized: bool = False
+    respect_robots: bool = True
 
 
 class EditorDraftRequest(BaseModel):
@@ -404,6 +411,23 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "paid_calls_enabled": False,
         }
 
+
+    # Chat-native intake: natural-language prompt + one authorized public URL.
+    @app.post("/workspace/clone/from-chat", status_code=201)
+    def clone_from_chat(
+        request: ChatCloneRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return capture_from_chat(
+                request.prompt, root, authorized=request.authorized,
+                respect_robots=request.respect_robots,
+            )
+        except ChatIntakeError as exc:
+            code = exc.code
+            status_code = 403 if code == "EXPLICIT_SOURCE_AUTHORIZATION_REQUIRED" else 422
+            raise HTTPException(status_code=status_code, detail=code) from None
 
     # Repository IDE. Files are read through a strict text allowlist; edits are
     # staged as durable drafts and only applied through an authenticated action.
