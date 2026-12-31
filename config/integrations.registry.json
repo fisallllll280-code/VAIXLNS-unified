@@ -65,7 +65,57 @@
         "contract_version": "1.0",
         "runtime_targets": []
       },
-      "capabilities": [],
+      "capabilities": [
+        {
+          "capability_id": "vercel.projects.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read authorized project and repository metadata."
+        },
+        {
+          "capability_id": "vercel.deployments.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read deployment history and status."
+        },
+        {
+          "capability_id": "vercel.previews.create",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create a preview deployment in an approved project."
+        },
+        {
+          "capability_id": "vercel.deployments.promote",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Promote a deployment to production."
+        },
+        {
+          "capability_id": "vercel.domains.manage",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Attach, detach or change project domains."
+        },
+        {
+          "capability_id": "vercel.logs.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read runtime and build logs."
+        },
+        {
+          "capability_id": "vercel.environment.secrets.manage",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Manage environment secrets through references; never expose values."
+        }
+      ],
       "identity": {
         "auth_mode": "unknown",
         "scopes": []
@@ -75,7 +125,7 @@
         "verified": false,
         "references": []
       },
-      "notes": "Project linkage and deployment verification pending."
+      "notes": "Project linkage and deployment verification pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
     },
     {
       "schema_version": "1.0",
@@ -89,7 +139,50 @@
         "contract_version": "1.0",
         "runtime_targets": []
       },
-      "capabilities": [],
+      "capabilities": [
+        {
+          "capability_id": "floot.projects.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read existing authorized app projects and file inventories."
+        },
+        {
+          "capability_id": "floot.apps.build",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create or modify app pages, components and endpoints."
+        },
+        {
+          "capability_id": "floot.resources.provision",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Provision database, authentication or storage resources."
+        },
+        {
+          "capability_id": "floot.tests.run",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Run project type checks and test suites."
+        },
+        {
+          "capability_id": "floot.apps.preview",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Open a project preview and inspect rendered behavior."
+        },
+        {
+          "capability_id": "floot.apps.publish",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Publish an app to its live environment."
+        }
+      ],
       "identity": {
         "auth_mode": "unknown",
         "scopes": []
@@ -99,7 +192,7 @@
         "verified": false,
         "references": []
       },
-      "notes": "App-building workflow candidate; project/runtime linkage pending."
+      "notes": "App-building workflow candidate; project/runtime linkage pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
     },
     {
       "schema_version": "1.0",
@@ -137,7 +230,50 @@
         "contract_version": "1.0",
         "runtime_targets": []
       },
-      "capabilities": [],
+      "capabilities": [
+        {
+          "capability_id": "notion.pages.search",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Search pages within granted workspace scopes."
+        },
+        {
+          "capability_id": "notion.pages.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read authorized page content and metadata."
+        },
+        {
+          "capability_id": "notion.pages.create_update",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create or update pages after approval."
+        },
+        {
+          "capability_id": "notion.databases.query",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Query authorized databases."
+        },
+        {
+          "capability_id": "notion.databases.update",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Update database schemas or records after approval."
+        },
+        {
+          "capability_id": "notion.knowledge.sync",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Synchronize selected content with conflict and provenance records."
+        }
+      ],
       "identity": {
         "auth_mode": "unknown",
         "scopes": []
@@ -147,7 +283,7 @@
         "verified": false,
         "references": []
       },
-      "notes": "Workspace authorization and synchronization tests pending."
+      "notes": "Workspace authorization and synchronization tests pending. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
     },
     {
       "schema_version": "1.0",
@@ -161,7 +297,43 @@
         "contract_version": "1.0",
         "runtime_targets": []
       },
-      "capabilities": [],
+      "capabilities": [
+        {
+          "capability_id": "producthunt.products.discover",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Discover public product listings and categories."
+        },
+        {
+          "capability_id": "producthunt.products.compare",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Compare products using source-linked evidence."
+        },
+        {
+          "capability_id": "producthunt.market.signals.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read available public launch and market signals."
+        },
+        {
+          "capability_id": "producthunt.launch.prepare",
+          "access_mode": "idempotent_write",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Prepare local launch copy, media checklist and metadata."
+        },
+        {
+          "capability_id": "producthunt.launch.submit",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Submit a product launch externally."
+        }
+      ],
       "identity": {
         "auth_mode": "unknown",
         "scopes": []
@@ -171,7 +343,7 @@
         "verified": false,
         "references": []
       },
-      "notes": "Discovery source; product listings are not connectivity evidence."
+      "notes": "Discovery source; product listings are not connectivity evidence. Capability inventory defined in docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md; adapter and live connection remain unverified."
     },
     {
       "schema_version": "1.0",
