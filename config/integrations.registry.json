@@ -247,8 +247,8 @@
     },
     {
       "schema_version": "1.0",
-      "provider_id": "openhands-agent-canvas",
-      "display_name": "OpenHands Agent Canvas + Agent Server",
+      "provider_id": "openhands-agent-canvas-discovery-record",
+      "display_name": "OpenHands Agent Canvas (initial discovery record)",
       "category": "automation",
       "lifecycle_state": "DISCOVERED",
       "adapter": {
@@ -312,7 +312,7 @@
           "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents"
         ]
       },
-      "notes": "Candidate engineering execution plane only. VAIXLNS VV policy and VX orchestration remain authoritative. Agent Server owns execution and provider credentials; isolate workspaces, least-privilege tokens, egress controls and approval gates are required. No runtime connection or operation has been verified."
+      "notes": "Retained initial discovery record for provenance; the consolidated provider entry is openhands-agent-canvas. This record is not an active adapter registration."
     },
     {
       "schema_version": "1.0",
@@ -322,14 +322,15 @@
       "lifecycle_state": "DISCOVERED",
       "adapter": {
         "kind": "https_api",
-        "implementation_state": "not_started",
+        "implementation_state": "implemented",
         "contract_version": "1.0",
         "runtime_targets": [
           "local",
           "docker",
           "self_hosted_vm",
           "cloud"
-        ]
+        ],
+        "entrypoint": "intelligence.openhands_agent_server_adapter:OpenHandsAgentServerAdapter"
       },
       "capabilities": [
         {
@@ -359,6 +360,13 @@
           "status": "discovered",
           "approval_required": false,
           "description": "Read conversation events and execution status for audit."
+        },
+        {
+          "capability_id": "agent.health.read",
+          "access_mode": "read_only",
+          "status": "discovered",
+          "approval_required": false,
+          "description": "Read-only GET probes for /health and /server_info; does not create sessions or execute agent work."
         }
       ],
       "identity": {
@@ -370,10 +378,11 @@
         "verified": false,
         "references": [
           "https://github.com/OpenHands/OpenHands",
-          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents"
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents",
+          "docs/integrations/OPENHANDS_AGENT_SERVER_ADAPTER.md"
         ]
       },
-      "notes": "Candidate coding-agent execution plane. VAIXLNS remains the authority for identity, task approval, policy, evidence validation and promotion. ACP agents run their own CLIs and manage their own model/tool configuration; Canvas relays conversations and renders results. Agent Server owns subprocesses and credentials. Self-hosting and isolation must be security-reviewed before any connection. Python SDK/server exists alongside TypeScript client and REST API; Python is an adapter/runtime dependency, not VAIXLNS native language."
+      "notes": "Read-only health adapter implemented; runtime remains DISCOVERED until a user-controlled isolated Agent Server is connected and independently verified. Conversation creation, workspace access, terminal execution, ACP dispatch and automations remain disabled pending separate contracts and approvals. VAIXLNS retains policy and promotion authority."
     }
   ]
 }
