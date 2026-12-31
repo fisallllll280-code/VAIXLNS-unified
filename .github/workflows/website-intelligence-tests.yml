@@ -1,0 +1,33 @@
+name: VAIXLNS Website Intelligence Native Tests
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "website_intelligence/**"
+      - "tests/test_website_intelligence_capture.py"
+      - "language/examples/website_intelligence.vxsl"
+      - ".github/workflows/website-intelligence-tests.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "website_intelligence/**"
+      - "tests/test_website_intelligence_capture.py"
+      - "language/examples/website_intelligence.vxsl"
+      - ".github/workflows/website-intelligence-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-capture-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile execution adapter
+        run: python -m py_compile website_intelligence/capture.py
+      - name: Run deterministic safety and archive tests
+        run: python -m unittest tests.test_website_intelligence_capture -v
