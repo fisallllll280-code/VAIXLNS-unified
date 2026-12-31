@@ -52,11 +52,19 @@ The engine currently stores Markdown as supplied. It does not silently rewrite u
 - Per-file size is bounded.
 - Writes use a temporary file and atomic replacement.
 - Skill output is marked `draft`, `execution: disabled`, and `approval_required: true`.
+- `KnowledgeVaultAgentGateway` exposes only `read_note`, `write_note`, and `create_skill_draft`; unknown operations (including execution) fail closed.
+- `verify_current_notes()` checks current note bytes against each note's latest recorded write hash; this complements, but does not replace, hash-chain verification.
 - No shell, browser, plugin, network, or model call is made by this module.
 - Audit hashes provide tamper evidence, not a digital signature or protection against an attacker who can rewrite the entire vault and ledger.
 - The current implementation is a single-process local component; production multi-process locking, filesystem-specific race hardening, encryption-at-rest, backups, and external identity are not claimed.
 
-## 5. Hermes integration contract (next gated stage)
+## 5. Agent gateway and Hermes integration contract
+
+`KnowledgeVaultAgentGateway` is a local adapter boundary that a future Hermes/MCP transport may call. It is not a live Hermes connector, MCP server, or account integration. It accepts only strict request objects and applies a second set of read/write path grants in addition to the vault's own grants.
+
+Available operations: `read_note`, `write_note`, `create_skill_draft`. There is deliberately no `execute_skill`, shell, arbitrary file, or network operation. The gateway does not trust agent-provided tool names or permissions.
+
+Hermes must be treated as an external agent, not trusted as the permission authority. Integration must:
 
 Hermes must be treated as an external agent, not trusted as the permission authority. Integration must:
 1. Receive a scoped vault capability from VAIXLNS.
@@ -81,6 +89,8 @@ Tests are mock/local filesystem tests only. They do not establish security again
 
 ## 7. Promotion gates
 
+- [x] Add local capability gateway with fail-closed operation allowlist.
+- [x] Add current-note hash verification against latest write events.
 - [ ] Execute unit tests in repository CI.
 - [ ] Add property-based path traversal and symlink tests.
 - [ ] Add cross-process ledger locking and crash-recovery tests.
