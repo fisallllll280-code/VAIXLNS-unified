@@ -15,17 +15,17 @@
 <div class="shell">
 <aside class="sidebar">
  <div class="side-head"><div><div class="brand">VAIXLNS</div><div class="muted">Deep Engineering Chat</div></div><button id="newChat" title="محادثة جديدة">＋</button></div>
- <div class="side-body"><button id="allTools" style="width:100%">استوديو الأدوات والمشاريع</button><h3 class="muted">المحادثات</h3><div id="sessions"></div></div>
+ <div class="side-body"><button id="allTools" style="width:100%">استوديو الأدوات والمشاريع</button><button id="autoIntegrate" style="width:100%;margin-top:7px">فحص وتكملة المنظومة تلقائياً</button><h3 class="muted">المحادثات</h3><div id="sessions"></div></div>
  <div class="side-body" style="border-top:1px solid var(--line)"><a href="/dashboard">مركز التحكم</a> · <a href="/ide">محرر المشاريع</a><input id="apiToken" class="token" type="password" autocomplete="off" placeholder="رمز API (يبقى في الذاكرة فقط)"><button id="applyToken" style="width:100%;margin-top:6px">تطبيق الرمز</button></div>
 </aside>
 <main class="main">
  <header class="topbar"><div><strong>مساحة العمل الذكية</strong><div class="muted" id="sessionTitle">محادثة جديدة</div></div><div class="top-actions"><span class="pill" id="providerState">النموذج: لم يُفحص</span><button id="openIDE">IDE</button></div></header>
  <section class="thread" id="thread"><div class="welcome" id="welcome"><h1>ما الذي تريد بناءه اليوم؟</h1><p>اكتب طلبك، حلّل مشروعاً، ابدأ بناء تطبيق، أو اطلب التقاط موقع تملك حق استخدامه.</p><div class="compose-tools" style="justify-content:center"><button data-prompt="حلّل بنية VAIXLNS وحدد أهم النواقص التنفيذية">تحليل المنظومة</button><button data-prompt="أنشئ خطة بناء تطبيق متكامل من وصف طبيعي">بناء تطبيق</button><button data-prompt="افحص هذا الرابط وحدد ما يمكن التقاطه وإعادة بنائه">فهم موقع</button></div></div><div class="messages" id="messages"></div></section>
- <div class="composer-wrap"><form class="composer" id="composer"><textarea id="prompt" maxlength="20000" placeholder="اكتب رسالة إلى VAIXLNS… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea><div class="compose-bottom"><div class="compose-tools"><select id="mode" aria-label="وضع العمل"><option value="chat">محادثة</option><option value="build">بناء البرامج</option><option value="clone">نسخ موقع مصرح</option><option value="research">بحث وتحليل</option><option value="agent">تشغيل وكيل</option></select><label class="tiny"><input id="authorized" type="checkbox"> أملك الموقع أو لدي إذن بنسخه</label></div><div><span class="tiny" id="sendStatus">محلي أولاً · لا تحويل تلقائي لمزود مدفوع</span> <button class="primary" id="send" type="submit">إرسال ↑</button></div></div></form><div class="tiny" style="text-align:center;margin-top:7px">تُعرض الأدوات والقدرات بحسب حالة اتصالها الفعلية. لا يعني ظهور الأداة أنها متصلة.</div></div>
+ <div class="composer-wrap"><form class="composer" id="composer"><textarea id="prompt" maxlength="20000" placeholder="اكتب رسالة إلى VAIXLNS… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea><div class="compose-bottom"><div class="compose-tools"><select id="mode" aria-label="وضع العمل"><option value="chat">محادثة</option><option value="build">بناء البرامج</option><option value="clone">نسخ موقع مصرح</option><option value="research">بحث وتحليل</option><option value="agent">تشغيل وكيل</option><option value="integrator">تكامل وفحص تلقائي</option></select><label class="tiny"><input id="authorized" type="checkbox"> أملك الموقع أو لدي إذن بنسخه</label></div><div><span class="tiny" id="sendStatus">محلي أولاً · لا تحويل تلقائي لمزود مدفوع</span> <button class="primary" id="send" type="submit">إرسال ↑</button></div></div></form><div class="tiny" style="text-align:center;margin-top:7px">تُعرض الأدوات والقدرات بحسب حالة اتصالها الفعلية. لا يعني ظهور الأداة أنها متصلة.</div></div>
 </main>
 <aside class="inspector">
  <div class="side-head"><strong>لوحة السياق والتنفيذ</strong><span class="pill">Live state</span></div>
- <div class="side-body"><div class="card"><strong>وضع التشغيل</strong><p id="modeInfo">محادثة محلية عبر مزود VAIXLNS المحلي عند توفره.</p></div><div class="card"><strong>الموارد</strong><p>المحادثات والسجل</p><p>الوكلاء والمهام</p><p>محرر المستودع</p><p>Website Intelligence</p><p>موصلات ومزودو النماذج</p></div><div class="card"><strong>حدود التنفيذ</strong><p>التغييرات تحفظ كمسودات. لا دمج أو نشر تلقائي.</p><p>النسخ يقتصر على المصادر المصرح بها.</p></div><div class="card"><strong>حالة الاتصال</strong><p id="health">جارٍ فحص الخدمة…</p><button id="probe" style="width:100%">فحص النموذج المحلي</button></div><div class="card"><strong>الاختصارات</strong><p><a href="/ide">Repository IDE</a></p><p><a href="/dashboard">Unified Control Plane</a></p></div></div>
+ <div class="side-body"><div class="card"><strong>وضع التشغيل</strong><p id="modeInfo">محادثة محلية عبر مزود VAIXLNS المحلي عند توفره.</p></div><div class="card"><strong>الموارد</strong><p>المحادثات والسجل</p><p>الوكلاء والمهام</p><p>محرر المستودع</p><p>Website Intelligence</p><p>موصلات ومزودو النماذج</p></div><div class="card"><strong>حدود التنفيذ</strong><p>التغييرات تحفظ كمسودات. لا دمج أو نشر تلقائي.</p><p>النسخ يقتصر على المصادر المصرح بها.</p></div><div class="card"><strong>حالة الاتصال</strong><p id="health">جارٍ فحص الخدمة…</p><button id="probe" style="width:100%">فحص النموذج المحلي</button><button id="auditSystem" style="width:100%;margin-top:7px">جرد النواقص</button></div><div class="card"><strong>الاختصارات</strong><p><a href="/ide">Repository IDE</a></p><p><a href="/dashboard">Unified Control Plane</a></p></div></div>
 </aside>
 </div>
 <script>
@@ -78,7 +78,14 @@
        const result=await api("/workspace/clone/from-chat",{method:"POST",body:JSON.stringify({prompt,authorized:true,respect_robots:true})});
        const reply="اكتمل التقاط الموقع إلى مساحة العمل.\nالمسار: "+result.workspace_relative_path+"\nالصفحات: "+result.capture.pages+" · الموارد: "+result.capture.resources+"\nالحالة: "+result.capture.status+"\nهذه نسخة ثابتة وليست نسخة من الخادم أو قواعد البيانات.";
        addMessage("assistant",reply);await saveMessage("assistant",reply);
-     }else{
+     }else if(mode==="integrator"){
+       const result=await api("/workspace/integrator/complete"+(sessionId?"?session_id="+encodeURIComponent(sessionId):""),{method:"POST"});
+       const audit=result.audit||{};const completion=result.completion||{};
+       const done=(completion.completed||[]).map(x=>"- "+x.action+": "+x.status).join("\n");
+       const gaps=(audit.findings||[]).slice(0,20).map(x=>"- ["+x.severity+"] "+x.id+" — "+x.state+"\n  "+x.next_action).join("\n");
+       const reply="تقرير تكامل VAIXLNS\nالحالة: "+audit.status+"\nالنواقص المكتشفة: "+(audit.summary?.findings??0)+"\n\nالإجراءات المحلية المنفذة:\n"+(done||"لا توجد إجراءات مسجلة")+"\n\nالنواقص المتبقية:\n"+(gaps||"لم تُرصد فجوات في الفحص")+"\n\nلم يتم ربط حسابات خارجية أو نشر أو تعديل canonical أو تنفيذ شيفرات مستوردة.";
+       addMessage("assistant",reply);await saveMessage("assistant",reply);
+
        const prefix=mode==="build"?"أنت مساعد بناء داخل VAIXLNS. حلّل الطلب إلى مواصفات وخطة وملفات مقترحة. لا تدّع إنشاء ملفات أو تشغيل اختبارات ما لم تنفذها أدوات مخصصة. ":"";
        const result=await api("/ai/infer",{method:"POST",body:JSON.stringify({prompt:prefix+prompt})});
        const reply=result.response||result.output||result.text||JSON.stringify(result,null,2);
@@ -92,9 +99,32 @@
  $("newChat").onclick=()=>newSession().catch(e=>addMessage("assistant","تعذر إنشاء جلسة: "+e.message));
  $("applyToken").onclick=()=>{token=$("apiToken").value.trim();$("apiToken").value="";$("health").textContent=token?"تم ضبط الرمز في ذاكرة الصفحة.":"لم يُضبط رمز.";refreshSessions();};
  $("openIDE").onclick=()=>location.href="/ide";$("allTools").onclick=()=>location.href="/dashboard";
+ async function runIntegrator(){
+   if(busy)return;
+   if(!token){$("health").textContent="أدخل رمز API أولاً لتشغيل التكامل.";return;}
+   busy=true;$("autoIntegrate").disabled=true;$("sendStatus").textContent="يفحص النواقص وينفذ الإجراءات المحلية الآمنة…";
+   try{
+     if(!sessionId)await newSession("تكامل وفحص VAIXLNS");
+     const result=await api("/workspace/integrator/complete"+(sessionId?"?session_id="+encodeURIComponent(sessionId):""),{method:"POST"});
+     const audit=result.audit||{},completion=result.completion||{};
+     const done=(completion.completed||[]).map(x=>"- "+x.action+": "+x.status).join("\n");
+     const gaps=(audit.findings||[]).slice(0,20).map(x=>"- ["+x.severity+"] "+x.id+" — "+x.state+"\n  "+x.next_action).join("\n");
+     const reply="تقرير تكامل VAIXLNS\nالحالة: "+audit.status+"\nالنواقص المكتشفة: "+(audit.summary?.findings??0)+"\n\nالإجراءات المحلية المنفذة:\n"+(done||"لا توجد إجراءات مسجلة")+"\n\nالنواقص المتبقية:\n"+(gaps||"لم تُرصد فجوات في الفحص")+"\n\nالإجراءات الخارجية والنشر وتغيير المصدر canonical تتطلب صلاحية وموافقة منفصلة.";
+     addMessage("assistant",reply);await saveMessage("assistant",reply);
+   }catch(e){addMessage("assistant","تعذر تشغيل فاحص التكامل: "+e.message);}
+   finally{busy=false;$("autoIntegrate").disabled=false;$("sendStatus").textContent="محلي أولاً · لا تحويل تلقائي لمزود مدفوع";await refreshSessions();}
+ }
+ async function auditOnly(){
+   try{
+     const data=await api("/workspace/integrator/audit");
+     const reply="جرد التكامل: "+data.status+"\nالنواقص: "+(data.summary?.findings??0)+"\nالقدرات المعلنة: "+(data.summary?.capability_count??0)+"\nالموصلات: "+(data.summary?.connector_count??0)+"\nمزودو النماذج: "+(data.summary?.provider_count??0);
+     addMessage("assistant",reply);await saveMessage("assistant",reply);
+   }catch(e){$("health").textContent="تعذر الجرد: "+e.message;}
+ }
+ $("autoIntegrate").onclick=runIntegrator;$("auditSystem").onclick=auditOnly;
  $("probe").onclick=async()=>{try{const p=await api("/ai/providers/local/probe",{method:"POST"});$("providerState").textContent="النموذج: متصل";$("health").textContent=JSON.stringify(p);}catch(e){$("providerState").textContent="النموذج: غير متاح";$("health").textContent=e.message;}};
  document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("prompt").value=b.dataset.prompt;$("prompt").focus();});
- $("mode").onchange=()=>{$("modeInfo").textContent={chat:"محادثة محلية عبر المزود المتصل.",build:"صياغة طلب بناء عبر النموذج المحلي؛ إنشاء الملفات يحتاج مسار Build Studio.",clone:"التقاط ثابت لموقع مصرح به فقط، مع احترام robots والحدود.",research:"تحليل عبر النموذج المحلي؛ البحث الخارجي يحتاج موصل بحث متصل.",agent:"وضع الوكيل غير موصول بعد في واجهة الشات."}[$("mode").value];};
+ $("mode").onchange=()=>{$("modeInfo").textContent={chat:"محادثة محلية عبر المزود المتصل.",build:"صياغة طلب بناء عبر النموذج المحلي؛ إنشاء الملفات يحتاج مسار Build Studio.",clone:"التقاط ثابت لموقع مصرح به فقط، مع احترام robots والحدود.",research:"تحليل عبر النموذج المحلي؛ البحث الخارجي يحتاج موصل بحث متصل.",agent:"وضع الوكيل غير موصول بعد في واجهة الشات.",integrator:"يفحص النواقص وينفذ إجراءات الصيانة المحلية الآمنة فقط."}[$("mode").value];};
  (async()=>{try{const h=await api("/health");$("health").textContent=h.ok?"خدمة VAIXLNS متاحة":"حالة الخدمة غير مؤكدة";}catch(e){$("health").textContent="الخدمة غير متاحة: "+e.message;}await refreshSessions();})();
 })();
 </script>
