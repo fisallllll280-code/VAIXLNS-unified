@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json, sqlite3, threading, uuid
 from pathlib import Path
+from contextlib import contextmanager
 from typing import Any, Callable
 
 def _now():
@@ -16,10 +17,17 @@ class DurableAgentQueue:
             db.execute("CREATE TABLE IF NOT EXISTS agent_jobs (id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, task TEXT NOT NULL, session_id TEXT, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL, result_json TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_status_created ON agent_jobs(status,created_at)")
             db.execute("UPDATE agent_jobs SET status='queued',updated_at=?,started_at=NULL WHERE status='running'",(_now(),))
+    @contextmanager
     def _connect(self):
         db=sqlite3.connect(self.path,timeout=30,check_same_thread=False)
-        db.row_factory=sqlite3.Row; db.execute("PRAGMA journal_mode=WAL"); db.execute("PRAGMA synchronous=FULL")
-        return db
+        try:
+            db.row_factory=sqlite3.Row
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=FULL")
+            with db:
+                yield db
+        finally:
+            db.close()
     def enqueue(self, agent_id: str, task: str, session_id: str | None = None) -> dict[str,Any]:
         agent_id=agent_id.strip(); task=task.strip()
         if not agent_id: raise ValueError("AGENT_ID_REQUIRED")
