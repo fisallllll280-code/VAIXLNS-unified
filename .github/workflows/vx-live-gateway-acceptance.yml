@@ -9,6 +9,9 @@ on:
       - "infra/open_webui/**"
       - "config/vx_gateway_policy.v1.json"
       - "tests/live_vx_gateway_acceptance.py"
+      - "tests/test_vx_gateway_contract.py"
+      - "tests/test_open_webui_fabric_contract.py"
+      - "docs/OPEN_WEBUI_LOCAL_AI_FABRIC_V1.md"
       - ".github/workflows/vx-live-gateway-acceptance.yml"
 
 permissions:
