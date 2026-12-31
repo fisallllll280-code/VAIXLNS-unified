@@ -5,8 +5,11 @@ on:
     paths:
       - "infra/open_webui/**"
       - "config/open_webui_local_ai_fabric.v1.json"
+      - "config/continuous_capacity_fabric.v1.json"
       - "docs/OPEN_WEBUI_LOCAL_AI_FABRIC_V1.md"
+      - "docs/CONTINUOUS_CAPACITY_AND_TOOL_FABRIC_V1.md"
       - "tests/test_open_webui_fabric_contract.py"
+      - "tests/test_continuous_capacity_fabric_contract.py"
       - ".github/workflows/open-webui-fabric-contracts.yml"
 
 permissions:
@@ -20,7 +23,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Validate machine-readable contract
-        run: python -m json.tool config/open_webui_local_ai_fabric.v1.json
-      - name: Run safety contract tests
-        run: python -m unittest discover -s tests -p "test_open_webui_fabric_contract.py" -v
+      - name: Validate machine-readable contracts
+        run: |
+          python -m json.tool config/open_webui_local_ai_fabric.v1.json
+          python -m json.tool config/continuous_capacity_fabric.v1.json
+      - name: Run safety and capacity contract tests
+        run: |
+          python -m unittest discover -s tests -p "test_open_webui_fabric_contract.py" -v
+          python -m unittest discover -s tests -p "test_continuous_capacity_fabric_contract.py" -v
