@@ -9,7 +9,6 @@ on:
       - "workspace/dashboard.html"
       - "workspace/chat.html"
       - "workspace/system_integrator.py"
-      - "tests/test_system_integrator.py"
       - "config/dev-studio-toolchain.v1.json"
       - "tests/test_workspace_ide.py"
       - "tests/test_system_integrator.py"
@@ -22,7 +21,10 @@ on:
       - "workspace/editor.py"
       - "workspace/ide.html"
       - "workspace/dashboard.html"
+      - "workspace/chat.html"
+      - "workspace/system_integrator.py"
       - "config/dev-studio-toolchain.v1.json"
+      - "tests/test_system_integrator.py"
       - "tests/test_workspace_ide.py"
       - ".github/workflows/workspace-ide-tests.yml"
 
