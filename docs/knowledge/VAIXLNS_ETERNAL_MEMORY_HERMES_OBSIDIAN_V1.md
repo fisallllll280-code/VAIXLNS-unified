@@ -103,3 +103,32 @@ Tests are mock/local filesystem tests only. They do not establish security again
 ## 8. Source inspiration
 
 This design follows the concepts in the supplied five-video sequence: Obsidian's Markdown vault and durable links; LLM wiki-style source-to-note transformation; layered second-brain retrieval; reusable agent skills; and folder-level agent permissions. The video links supplied were truncated, so the implementation does not claim to have independently verified their full content.
+
+
+## Hermes MCP connection (local stdio)
+
+The repository includes `integrations.knowledge_vault.mcp_server`, an MCP stdio server. It exposes only note listing/search/read, bounded note writing, inert skill-draft creation, and integrity verification. The vault root is fixed by the host process environment (`VAIXLNS_VAULT_ROOT`); the agent cannot choose a new root or expand its folder grants.
+
+Install the repository dependencies, initialize a vault with `initialize_vault("./VAIXLNS-Vault")`, then add a local stdio server to Hermes `config.yaml`:
+
+```yaml
+mcp_servers:
+  vaixlns_knowledge_vault:
+    command: "python"
+    args: ["-m", "integrations.knowledge_vault.mcp_server"]
+    cwd: "/absolute/path/to/VAIXLNS-unified"
+    env:
+      VAIXLNS_VAULT_ROOT: "/absolute/path/to/VAIXLNS-Vault"
+    tools:
+      include:
+        - list_notes
+        - search_notes
+        - read_note
+        - verify_integrity
+        - create_skill_draft
+        # Enable write_note only if this agent should edit notes.
+```
+
+Use Hermes' MCP configuration/connection review to install and test the server, and keep `write_note` excluded until the selected folder scope is reviewed. Hermes' `mcp_servers` supports local stdio commands and per-server tool filtering. This example is a template; it does not edit the user's Hermes configuration or start the server. The MCP SDK uses stdio for local subprocess servers and requires Python 3.11+.
+
+No Hermes account sign-in is needed for this local MCP bridge. Any hosted Hermes connector/account authorization is a separate user-controlled step.
