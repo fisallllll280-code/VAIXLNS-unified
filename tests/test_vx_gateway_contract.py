@@ -86,6 +86,19 @@ class GatewayContractTests(unittest.TestCase):
         self.assertFalse(reopened.verify_integrity())
         reopened.close()
 
+    def test_cloud_fallback_is_disabled_without_policy_admission_and_consent(self):
+        self.assertFalse(self.gateway.POLICY["cloud_fallback"]["enabled"])
+        self.assertFalse(self.gateway.cloud_fallback_allowed({
+            "cloud_fallback_consent": True,
+            "data_classification": "public"
+        }))
+
+    def test_default_deny_policy_admits_only_registered_model_and_tool(self):
+        self.assertTrue(self.gateway.policy_allows_model("tiny-test"))
+        self.assertFalse(self.gateway.policy_allows_model("unregistered-model"))
+        self.assertTrue(self.gateway.policy_allows_tool("github.read_file"))
+        self.assertFalse(self.gateway.policy_allows_tool("github.write_file"))
+
     def test_models_requires_auth(self):
         self.assertEqual(self.client.get("/v1/models").status_code, 401)
 
