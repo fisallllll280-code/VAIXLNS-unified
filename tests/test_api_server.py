@@ -3,7 +3,9 @@ from fastapi.testclient import TestClient
 from api.server import create_app
 
 
-def test_health_and_events_are_durable(tmp_path):
+def test_health_and_events_are_durable(tmp_path, monkeypatch):
+    monkeypatch.setenv("VAIXLNS_API_TOKEN", "test-secret")
+    auth = {"Authorization": "Bearer test-secret"}
     with TestClient(create_app(tmp_path / "events.db")) as client:
         assert client.get("/health").status_code == 200
         event = {
@@ -14,9 +16,9 @@ def test_health_and_events_are_durable(tmp_path):
             "capability": "test",
             "payload": {"value": 42},
         }
-        response = client.post("/events", json=event)
+        response = client.post("/events", headers=auth, json=event)
         assert response.status_code == 201
-        listed = client.get("/events").json()
+        listed = client.get("/events", headers=auth).json()
         assert listed["integrity"] is True
         assert listed["events"][0]["event_id"] == "api-1"
 
@@ -51,11 +53,12 @@ def test_api_token_guard(monkeypatch, tmp_path):
 
 def test_durable_agent_task_api(tmp_path, monkeypatch):
     import time
-    monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
+    monkeypatch.setenv("VAIXLNS_API_TOKEN", "task-secret")
+    auth = {"Authorization": "Bearer task-secret"}
     with TestClient(create_app(tmp_path / "events.db", workspace_root=tmp_path)) as client:
-        agents = client.get("/workspace/agents").json()["agents"]
+        agents = client.get("/workspace/agents", headers=auth).json()["agents"]
         assert any(agent["id"] == "source_curator" for agent in agents)
-        response = client.post("/workspace/tasks", json={
+        response = client.post("/workspace/tasks", headers=auth, json={
             "agent_id": "source_curator",
             "task": "inspect available indexed sources",
         })
@@ -64,12 +67,12 @@ def test_durable_agent_task_api(tmp_path, monkeypatch):
         deadline = time.time() + 3
         status = "queued"
         while time.time() < deadline:
-            status = client.get(f"/workspace/tasks/{task_id}").json()["task"]["status"]
+            status = client.get(f"/workspace/tasks/{task_id}", headers=auth).json()["task"]["status"]
             if status == "succeeded":
                 break
             time.sleep(0.02)
         assert status == "succeeded"
-        runtime = client.get("/workspace/runtime").json()
+        runtime = client.get("/workspace/runtime", headers=auth).json()
         assert runtime["handler_mode"] == "bounded_local_workspace_analysis"
         assert runtime["paid_calls_enabled"] is False
         assert runtime["supervisor_running"] is True
