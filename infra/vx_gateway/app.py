@@ -490,13 +490,25 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
     try:
         rpc = await request.json()
     except Exception:
+        denied_id = str(uuid.uuid4())
+        record(denied_id, "mcp_request", "RECEIVED", {"body": "INVALID_JSON"})
+        record(denied_id, "mcp_decision", "DENY", {"reason": "INVALID_JSON"})
+        record(denied_id, "mcp_result", "REJECTED", {"reason": "INVALID_JSON"})
         raise HTTPException(400, "INVALID_JSON_RPC")
     if not isinstance(rpc, dict):
+        denied_id = str(uuid.uuid4())
+        record(denied_id, "mcp_request", "RECEIVED", {"body": "INVALID_SHAPE"})
+        record(denied_id, "mcp_decision", "DENY", {"reason": "INVALID_SHAPE"})
+        record(denied_id, "mcp_result", "REJECTED", {"reason": "INVALID_SHAPE"})
         raise HTTPException(400, "INVALID_JSON_RPC")
     method = rpc.get("method")
     request_id = rpc.get("id")
     params = rpc.get("params") or {}
     if not isinstance(params, dict):
+        denied_id = str(uuid.uuid4())
+        record(denied_id, "mcp_request", "RECEIVED", {"method": str(method)[:80], "params": "INVALID_SHAPE"})
+        record(denied_id, "mcp_decision", "DENY", {"reason": "INVALID_PARAMS"})
+        record(denied_id, "mcp_result", "REJECTED", {"reason": "INVALID_PARAMS"})
         raise HTTPException(400, "INVALID_JSON_RPC_PARAMS")
     supplied_execution_id = params.get("execution_id")
     try:
