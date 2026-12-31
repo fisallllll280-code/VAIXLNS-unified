@@ -66,6 +66,8 @@ services:
       # Enable only the external MCP server transport; keep user Python tools and functions off.
       ENABLE_PLUGINS: "true"
       ENABLE_TOOL_SERVERS: "true"
+      AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER: "20"
+      MCP_INITIALIZE_TIMEOUT: "10"
       ENABLE_TOOLS: "false"
       ENABLE_FUNCTIONS: "false"
       TOOL_SERVER_CONNECTIONS: >-
