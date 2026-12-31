@@ -32,8 +32,9 @@ class LocalProvider:
             loopback = ipaddress.ip_address(host).is_loopback
         except ValueError:
             loopback = host == "localhost"
-        if not loopback:
-            raise ProviderUnavailable("LOCAL_PROVIDER_MUST_USE_LOOPBACK")
+        allowed_hosts = {item.strip().lower() for item in os.getenv("VAIXLNS_LOCAL_LLM_ALLOWED_HOSTS", "").split(",") if item.strip()}
+        if not loopback and host not in allowed_hosts:
+            raise ProviderUnavailable("LOCAL_PROVIDER_MUST_USE_LOOPBACK_OR_ALLOWLISTED_HOST")
         return urlunparse((parsed.scheme, parsed.netloc, parsed.path.rstrip("/"), "", "", ""))
 
     def status(self) -> dict[str, Any]:
