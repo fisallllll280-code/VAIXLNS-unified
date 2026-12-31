@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import asyncio, base64, hashlib, hmac, json, os, re, secrets, time, urllib.parse, urllib.request, uuid
+import asyncio, base64, hashlib, hmac, json, os, re, secrets, time, urllib.error, urllib.parse, urllib.request, uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -149,9 +149,29 @@ def github_read(path: str) -> dict[str, Any]:
     if len(path) > 240 or not re.fullmatch(r"[A-Za-z0-9._/-]+", path):
         raise ValueError("GITHUB_PATH_INVALID")
     url = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/contents/{urllib.parse.quote(path, safe='/')}"
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "VAIXLNS-VX-Gateway"})
-    with urllib.request.urlopen(req, timeout=12) as response:
-        data = json.loads(response.read(2_000_000))
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "VAIXLNS-VX-Gateway"}
+    github_token = os.getenv("VX_GITHUB_TOKEN", "").strip()
+    if github_token:
+        headers["Authorization"] = "Bearer " + github_token
+    req = urllib.request.Request(url, headers=headers)
+    data = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=12) as response:
+                data = json.loads(response.read(2_000_000))
+            break
+        except urllib.error.HTTPError as exc:
+            rate_limited = exc.code == 429 or (exc.code == 403 and exc.headers.get("X-RateLimit-Remaining") == "0")
+            if not rate_limited or attempt == 2:
+                raise
+            retry_after = exc.headers.get("Retry-After", "")
+            try:
+                delay = max(1, min(5, int(retry_after)))
+            except ValueError:
+                delay = 2 ** attempt
+            time.sleep(delay)
+    if data is None:
+        raise RuntimeError("GITHUB_READ_FAILED")
     if data.get("type") != "file" or not data.get("content"):
         raise ValueError("GITHUB_FILE_NOT_TEXT")
     content = base64.b64decode(data["content"]).decode("utf-8")
