@@ -9,6 +9,7 @@ on:
       - "infra/**"
       - "workspace/**"
       - "integrations/**"
+      - "deploy/**"
       - ".github/workflows/oci-image.yml"
   push:
     tags:
