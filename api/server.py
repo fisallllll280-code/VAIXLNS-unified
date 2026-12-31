@@ -429,6 +429,14 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             status_code = 403 if code == "EXPLICIT_SOURCE_AUTHORIZATION_REQUIRED" else 422
             raise HTTPException(status_code=status_code, detail=code) from None
 
+    @app.get("/chat", response_class=HTMLResponse)
+    def deep_chat() -> HTMLResponse:
+        chat_path = Path(__file__).resolve().parents[1] / "workspace" / "chat.html"
+        try:
+            return HTMLResponse(chat_path.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="DEEP_CHAT_NOT_INSTALLED") from None
+
     # Repository IDE. Files are read through a strict text allowlist; edits are
     # staged as durable drafts and only applied through an authenticated action.
     @app.get("/ide", response_class=HTMLResponse)
