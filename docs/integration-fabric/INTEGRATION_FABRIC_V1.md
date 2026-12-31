@@ -156,3 +156,19 @@ Claude Code, Codex, Gemini CLI, Pi and OpenCode are documented ACP options. Avai
 ### Evidence status
 
 DISCOVERED only. Official product documentation establishes the described architecture and supported ACP choices, but no OpenHands server has been installed, connected, authenticated, run or security-tested in the VAIXLNS environment. Before OPERATIONAL status, require a sandboxed pilot, API contract tests, credential-isolation tests, network/host isolation checks, event capture, reproducible patch/test evidence and independent review.
+
+
+## 11. OpenHands read-only vertical slice
+
+A bounded adapter now exists at `intelligence/openhands_agent_server_adapter.py`. Its only operations are `GET /health` and `GET /server_info`; it does not create conversations, access workspaces, invoke a terminal, dispatch ACP agents or trigger automations.
+
+- Adapter entrypoint: `intelligence.openhands_agent_server_adapter:OpenHandsAgentServerAdapter`.
+- Configuration: `VX_OPENHANDS_AGENT_SERVER_URL` and optional `VX_OPENHANDS_SESSION_API_KEY`; inject secrets through the runtime secret manager.
+- Transport controls: HTTPS required for remote endpoints, loopback-only HTTP for local development, redirects rejected, bounded timeout and response size.
+- Test contract: `tests/test_openhands_agent_server_adapter.py`.
+- Focused CI workflow: `.github/workflows/openhands-adapter-tests.yml`.
+- Console surface: `web/vx-console.html` displays the provider as DISCOVERED and explicitly says no live connection is configured.
+
+The adapter implementation is present in this branch, but no Agent Server endpoint or credential has been supplied. No live health check, authenticated connection, sandbox test, or agent execution is claimed. The registry therefore remains `DISCOVERED` with `verified=false`; the read-only capability is recorded as discovered until the test workflow and a live controlled-environment check produce evidence.
+
+The initial duplicate OpenHands discovery entry is retained under a distinct historical record ID so the active provider ID is unique without erasing the earlier record.
