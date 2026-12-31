@@ -80,8 +80,8 @@ def initialize_vault(root: str | Path, *, overwrite: bool = False) -> dict[str, 
     starter = {
         "notes/VAIXLNS_HOME.md": _HOME_NOTE,
         "notes/Knowledge Index.md": _INDEX_NOTES,
-        "sources/Sources Index.md": _INDEX_SOURCES,
-        "skills/Skills Index.md": _INDEX_SKILLS,
+        "notes/Sources Index.md": _INDEX_SOURCES,
+        "notes/Skills Index.md": _INDEX_SKILLS,
     }
     created: list[str] = []
     preserved: list[str] = []
