@@ -1,0 +1,95 @@
+# VAIXLNS Eternal Memory + Obsidian + Agent Skills V1
+
+**Status:** IMPLEMENTED CANDIDATE — isolated module and mock tests added; no live agent integration.
+**Default mode:** local-first, sandbox-only, no external sync, no automatic skill execution.
+
+## 1. Purpose
+
+Provide a durable Markdown knowledge vault that an agent can use through explicit capabilities. Obsidian remains an optional user interface; the vault format is ordinary Markdown and does not require Obsidian to run.
+
+## 2. Components
+
+| Component | Implementation | Boundary |
+|---|---|---|
+| Knowledge Vault | `integrations/knowledge_vault/engine.py` | Markdown files under configured root |
+| Note Graph | `build_index()` | Wikilinks, Markdown links, backlinks, unresolved links |
+| Event Memory | `.vaixlns/events.jsonl` | Append-only hash-linked audit records |
+| Skill Draft Compiler | `compile_skill_draft()` | Produces reviewable Markdown; never executes |
+| Permission Boundary | `VaultConfig.read_paths/write_paths` | Explicit path-prefix allowlists |
+| Agent Adapter | Not yet connected | Future Hermes/MCP adapter must call this API only |
+
+## 3. Data layout
+
+```text
+vault/
+  notes/                 # durable knowledge notes
+  sources/               # source records and extracted references
+  skills/
+    drafts/              # generated, unapproved skill drafts
+  .vaixlns/
+    events.jsonl         # append-only hash chain
+```
+
+Suggested note frontmatter:
+
+```yaml
+---
+id: unique-stable-id
+kind: note
+status: candidate
+created_at: ISO-8601
+source_refs: []
+tags: []
+---
+```
+
+The engine currently stores Markdown as supplied. It does not silently rewrite user notes or invent provenance metadata.
+
+## 4. Security model
+
+- Read and write grants are separate and default to narrow folders.
+- Absolute paths, traversal, reserved audit paths, non-Markdown files, and symlink traversal are rejected.
+- Per-file size is bounded.
+- Writes use a temporary file and atomic replacement.
+- Skill output is marked `draft`, `execution: disabled`, and `approval_required: true`.
+- No shell, browser, plugin, network, or model call is made by this module.
+- Audit hashes provide tamper evidence, not a digital signature or protection against an attacker who can rewrite the entire vault and ledger.
+- The current implementation is a single-process local component; production multi-process locking, filesystem-specific race hardening, encryption-at-rest, backups, and external identity are not claimed.
+
+## 5. Hermes integration contract (next gated stage)
+
+Hermes must be treated as an external agent, not trusted as the permission authority. Integration must:
+1. Receive a scoped vault capability from VAIXLNS.
+2. Expose only the configured note read/write operations.
+3. Never mount the whole home directory by default.
+4. Keep skill creation separate from skill approval and execution.
+5. Record every accepted mutation and its source/task reference.
+6. Deny unknown tools and paths by default.
+7. Require a human approval gate for writes outside a disposable sandbox.
+
+No Hermes portal login, account linking, API key, or external agent connection is performed by this repository change.
+
+## 6. Tests
+
+Run:
+
+```bash
+python -m pytest -q tests/test_knowledge_vault.py
+```
+
+Tests are mock/local filesystem tests only. They do not establish security against privileged local attackers, multi-process races, Hermes compatibility, or production suitability.
+
+## 7. Promotion gates
+
+- [ ] Execute unit tests in repository CI.
+- [ ] Add property-based path traversal and symlink tests.
+- [ ] Add cross-process ledger locking and crash-recovery tests.
+- [ ] Add backup/restore and ledger replay tests.
+- [ ] Review threat model and filesystem platform behavior.
+- [ ] Build Hermes adapter behind explicit capability grants.
+- [ ] Validate Obsidian interoperability on real vault fixtures.
+- [ ] Human review before any external sync or production enablement.
+
+## 8. Source inspiration
+
+This design follows the concepts in the supplied five-video sequence: Obsidian's Markdown vault and durable links; LLM wiki-style source-to-note transformation; layered second-brain retrieval; reusable agent skills; and folder-level agent permissions. The video links supplied were truncated, so the implementation does not claim to have independently verified their full content.
