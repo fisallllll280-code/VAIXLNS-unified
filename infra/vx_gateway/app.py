@@ -34,7 +34,8 @@ TOOL_DEF = [{
         }
     }
 }]
-semaphore = asyncio.Semaphore(QUEUE_LIMIT)
+semaphore = asyncio.Semaphore(max(1, min(2, QUEUE_LIMIT)))
+admission_queue: asyncio.Queue[str] = asyncio.Queue(maxsize=QUEUE_LIMIT)
 ledger: DurableEventStore | None = None
 failure_count = 0
 circuit_open_until = 0.0
@@ -103,6 +104,8 @@ async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bo
             failure_count = 0
             return result
         except Exception as exc:
+            if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in {408, 429} and exc.response.status_code < 500:
+                raise
             last = exc
             failure_count += 1
             if failure_count >= 3:
@@ -162,7 +165,9 @@ async def completions(request: Request, authorization: str | None = Header(defau
         record(execution_id, "decision", "DENY", {"reason": "MODEL_SCOPE_INVALID"})
         raise HTTPException(403, "MODEL_SCOPE_INVALID")
     record(execution_id, "decision", "ALLOW", {"capability": "model:ollama", "expires_at": grant["expires_at"]})
-    if semaphore.locked() and getattr(semaphore, "_value", 0) <= 0:
+    try:
+        admission_queue.put_nowait(execution_id)
+    except asyncio.QueueFull:
         record(execution_id, "result", "REJECTED", {"reason": "QUEUE_FULL"})
         raise HTTPException(429, "QUEUE_FULL")
     try:
@@ -203,6 +208,9 @@ async def completions(request: Request, authorization: str | None = Header(defau
     except Exception as exc:
         record(execution_id, "result", "FAILED", {"reason": str(exc)[:100]})
         raise HTTPException(503, "INFERENCE_FAILED")
+    finally:
+        admission_queue.get_nowait()
+        admission_queue.task_done()
     response_id = "chatcmpl-" + execution_id
     if body.get("stream") is True:
         async def event_stream():
