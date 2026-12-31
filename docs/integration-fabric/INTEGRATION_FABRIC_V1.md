@@ -172,3 +172,20 @@ A bounded adapter now exists at `intelligence/openhands_agent_server_adapter.py`
 The adapter implementation is present in this branch, but no Agent Server endpoint or credential has been supplied. No live health check, authenticated connection, sandbox test, or agent execution is claimed. The registry therefore remains `DISCOVERED` with `verified=false`; the read-only capability is recorded as discovered until the test workflow and a live controlled-environment check produce evidence.
 
 The initial duplicate OpenHands discovery entry is retained under a distinct historical record ID so the active provider ID is unique without erasing the earlier record.
+
+
+## 12. Unified product platform capability suites
+
+The companion architecture at `docs/platform/UNIFIED_PRODUCT_PLATFORM_V1.md` defines native VAIXLNS studios inspired by four existing product workflows:
+
+- Deploy Studio — Vercel-like project, build, preview, log, domain and release workflows.
+- Build Studio — Floot-like specification, application construction, resources, tests and previews.
+- Knowledge Studio — Notion-like spaces, pages, databases, relations and controlled sync.
+- Discovery Studio — Product Hunt-like product discovery, comparisons, market signals and launch preparation.
+- Website Intelligence — authorized capture, offline snapshots and original interface reconstruction.
+
+The machine-readable capability inventory is `config/platform-capabilities.registry.json`; its schema is `schemas/platform-capability.schema.json`. Provider-specific operations are also mapped into the integration registry, but Vercel, Floot, Notion and Product Hunt remain DISCOVERED. Capability definitions are not live adapters.
+
+All suites share VAIXLNS identity, policy, workflow orchestration, project graph, search, secret boundary, approval center, observability and append-only evidence. Providers never become policy authorities. External writes, publishing, domain changes, launches and secret mutations require explicit approval.
+
+The focused workflow now parses both provider/platform registries and runs the OpenHands adapter tests plus platform registry contract tests. A GitHub workflow run is still required before test status can be marked passed.
