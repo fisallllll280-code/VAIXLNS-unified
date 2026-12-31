@@ -135,3 +135,28 @@ def test_agent_gateway_rejects_extra_request_fields(tmp_path):
     gateway = KnowledgeVaultAgentGateway(make_vault(tmp_path))
     with pytest.raises(VaultError, match="INVALID_AGENT_REQUEST"):
         gateway.dispatch({"operation": "read_note", "path": "notes/a.md", "shell": "no"})
+
+
+def test_initialize_vault_creates_obsidian_openable_layout(tmp_path):
+    from integrations.knowledge_vault import initialize_vault
+
+    result = initialize_vault(tmp_path / "vault")
+    assert result["obsidian_compatible"] is True
+    assert (tmp_path / "vault" / "notes" / "VAIXLNS_HOME.md").exists()
+    vault = KnowledgeVault(VaultConfig(root=tmp_path / "vault"))
+    index = vault.build_index()
+    assert "notes/Knowledge Index.md" in index.notes
+    assert vault.verify_ledger()
+    assert vault.verify_current_notes()
+
+
+def test_initialize_vault_preserves_existing_user_note(tmp_path):
+    from integrations.knowledge_vault import initialize_vault
+
+    root = tmp_path / "vault"
+    (root / "notes").mkdir(parents=True)
+    existing = root / "notes" / "VAIXLNS_HOME.md"
+    existing.write_text("my existing note", encoding="utf-8")
+    result = initialize_vault(root)
+    assert result["preserved"] == ["notes/VAIXLNS_HOME.md"]
+    assert existing.read_text(encoding="utf-8") == "my existing note"
