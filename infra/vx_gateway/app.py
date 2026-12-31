@@ -370,15 +370,17 @@ async def completions(request: Request, authorization: str | None = Header(defau
         raise HTTPException(429, "QUEUE_FULL")
     if body.get("stream") is True:
         return StreamingResponse(stream_completion(execution_id, messages, body), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    served_model = MODEL
     try:
         async with semaphore:
             try:
                 first = await asyncio.wait_for(ollama_chat(messages, tools=True), timeout=TIMEOUT + 2)
-            except RuntimeError:
+            except (RuntimeError, asyncio.TimeoutError):
                 if not cloud_fallback_allowed(body):
                     raise
                 first = await asyncio.wait_for(cloud_chat(messages), timeout=TIMEOUT + 2)
-                record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": os.environ["VX_FALLBACK_MODEL"], "data_classification": "public"})
+                served_model = os.environ["VX_FALLBACK_MODEL"]
+                record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": served_model, "data_classification": "public"})
             calls = first.get("message", {}).get("tool_calls", []) or []
             if calls:
                 tool_messages = list(messages)
@@ -430,7 +432,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
             yield "data: " + json.dumps({"id": response_id, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}) + "\n\n"
             yield "data: [DONE]\n\n"
         return StreamingResponse(event_stream(), media_type="text/event-stream")
-    return JSONResponse({"id": response_id, "object": "chat.completion", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
+    return JSONResponse({"id": response_id, "object": "chat.completion", "created": int(time.time()), "model": served_model, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
 
 
 @app.post("/mcp")
