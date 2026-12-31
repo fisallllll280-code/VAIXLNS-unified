@@ -26,15 +26,18 @@ def create_server(root: str | Path) -> MCPServer:
     gateway = KnowledgeVaultAgentGateway(vault, capabilities)
     server = MCPServer("VAIXLNS Knowledge Vault", log_level="WARNING")
 
-    @server.tool()
-    def list_notes(include_sources: bool = True, include_skills: bool = True) -> list[str]:
-        """List Markdown notes visible to this agent capability."""
+    def visible_notes(include_sources: bool = True, include_skills: bool = True) -> list[str]:
         return [
             path for path in vault.list_notes(
                 include_sources=include_sources, include_skills=include_skills
             )
             if gateway._in_scope(path, capabilities.read_paths)
         ]
+
+    @server.tool()
+    def list_notes(include_sources: bool = True, include_skills: bool = True) -> list[str]:
+        """List Markdown notes visible to this agent capability."""
+        return visible_notes(include_sources, include_skills)
 
     @server.tool()
     def search_notes(query: str, max_results: int = 20) -> list[dict[str, str]]:
@@ -45,7 +48,7 @@ def create_server(root: str | Path) -> MCPServer:
             raise ValueError("INVALID_MAX_RESULTS")
         needle = query.casefold()
         matches: list[dict[str, str]] = []
-        for path in list_notes():
+        for path in visible_notes():
             body = vault.read_note(path)
             position = body.casefold().find(needle)
             if position >= 0:
