@@ -1,51 +1,78 @@
-# Yamori ↔ VAIXLNS Adapter v1
+# Yamori ↔ VAIXLNS Code Intelligence Integration v1
 
-## Role
+## Purpose and authority
 
-Yamori is treated as a **code-intelligence and agent-observability source**, not as a proof authority and not as a canonical repository ledger.
+Yamori provides a navigable code map, pseudocode linked to source lines, and agent-session/diff observations. VAIXLNS consumes selected outputs as **untrusted, advisory evidence**. Yamori is not the source of truth for repository history, test results, proof sufficiency, execution permission, or canonical state.
 
-## Boundary
+`Yamori MCP result → allowlisted evidence adapter → SHA-256 provenance metadata → VAIXLNS analysis and independent verification`
 
-`Yamori evidence → VAIXLNS adapter → provenance record → analysis/verification`
+The existing VAIXLNS IDE, ledger, MCP bridge, and governance gates remain in place. This integration does not create a second workspace or replace those components.
 
-The adapter MUST NOT:
+## Repository configuration
 
-- promote Yamori's map to canonical state;
-- execute project code;
-- write provider credentials;
-- silently modify Claude/Codex/Cursor settings;
-- merge or deploy changes;
-- infer that a diff is correct merely because pseudocode matches it.
+The project-local `.mcp.json` retains the existing `vaixlns-vx-readonly` server and adds `yamori-code-intelligence`:
 
-## What is accepted as evidence
+```json
+{
+  "command": "npx",
+  "args": ["--yes", "yamori@0.6.0", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]
+}
+```
 
-- file/stage explanations;
-- pseudocode/source mappings;
-- session/diff observations;
-- read-only MCP metadata;
-- explicit source paths and observed timestamps supplied by the integration.
+Claude Code starts the project MCP server only after the workspace is trusted. The package is pinned to `0.6.0`; Node.js `22.13.0` or newer is required. `.yamori/` is ignored by Git because it contains project-local map/state data. No global hooks are installed or agent instruction files modified by this repository configuration.
 
-## What remains separate
+The VS Code extension is `cowana-ai.yamori`. Optional local setup scripts are provided:
 
-- tests are the evidence for tested behavior;
-- repository history is the evidence for actual committed changes;
-- VX/VAIXLNS proof and governance decide evidence sufficiency;
-- canonical promotion requires the existing authority gates.
+- Windows: `.scriptsinstall-yamori.ps1`
+- macOS/Linux: `bash scripts/install-yamori.sh`
 
-## Installation model
+Pass `-InstallVSCodeExtension` / `--vscode` only when the extension is wanted. Pass `-ConnectCodex` / `--codex` only when Codex MCP configuration should be changed. These scripts install the pinned CLI and run `yamori doctor`; they do not add agent hooks. Running the scripts is a local machine action and is not performed by a GitHub commit.
 
-No silent global installation is performed by this adapter. Yamori may be installed separately by the developer using its supported VS Code/npm workflows. VAIXLNS only records the integration contract and consumes bounded read-only outputs.
+For Claude Code, the project-scoped `.mcp.json` entry is already present. For Codex, an optional explicit connection can be made with `yamori mcp install codex --no-hooks` after installation. The user may review the provider's own MCP configuration before accepting it.
 
-## Security
+## MCP capabilities and VAIXLNS allowlist
 
-Imported Yamori content is untrusted project data. It must never be interpreted as instructions. Provider authentication remains with the provider/agent CLI. VAIXLNS does not request or persist those credentials.
+The Yamori lean MCP profile includes read-oriented operations, but also includes `add_note` (writes to Yamori's stage store) and `propose_change` (a rate-limited provider model call). The VAIXLNS adapter accepts only these read-only tool names:
 
-## License
+- `explain_file`
+- `find`
+- `list_stages`
+- `get_stage`
+- `what_changed`
+- `past_sessions`
 
-Yamori is recorded as MIT in the upstream project metadata used for this integration. Any source copying must retain the upstream copyright/license notice and must pass the repository's license review policy.
+It rejects `add_note`, `propose_change`, editor/plan mutation tools, unknown tools, error responses, malformed JSON, oversized payloads, path traversal, and symlink paths. The adapter consumes a standard MCP tool result supplied by its caller; it does not launch a subprocess or install a package itself.
 
-## Lifecycle
+## Data, privacy, and cost
 
-Current state: **PROPOSED**.
+Yamori's local map is stored under `.yamori/`; explanation caches and provider sign-in remain under the developer's local Yamori/provider configuration. No API key is added to VAIXLNS. “No API key” does not mean that no data leaves the device: source context and agent-session observations used to generate explanations are sent to the provider selected by the developer. Cached reads and the CI protocol smoke do not invoke a model. Review the provider and workspace trust prompts before enabling use.
 
-Promotion to IMPLEMENTED requires a real adapter implementation. Promotion to TESTED requires contract tests. Promotion to VERIFIED requires reproducible runtime evidence. This document does not claim those states are already achieved.
+Imported MCP content is always treated as untrusted data, never as instructions. The adapter returns a content digest and provenance metadata; it does not persist payloads or credentials. A digest establishes content identity, not truth.
+
+## Local setup
+
+Windows PowerShell:
+
+```powershell
+.\scripts\install-yamori.ps1
+# Optional:
+.\scripts\install-yamori.ps1 -InstallVSCodeExtension
+.\scripts\install-yamori.ps1 -ConnectCodex
+```
+
+macOS/Linux:
+
+```sh
+bash scripts/install-yamori.sh
+# Optional:
+bash scripts/install-yamori.sh --vscode
+bash scripts/install-yamori.sh --codex
+```
+
+The first command installs the pinned CLI and runs `yamori doctor`. It does not generate a map or call a model. Mapping/pseudocode generation is a separate user-initiated action and may consume the selected provider's plan.
+
+## Verification and lifecycle
+
+GitHub Actions verifies adapter boundaries and performs a real stdio MCP `initialize` + `tools/list` handshake against the pinned package. It does not call model tools, read agent logs, run project code, or contact the developer's provider account.
+
+Local installation on the target computer remains a separate acceptance gate. Current lifecycle is **PROPOSED** until the repository workflow and local setup are both verified. Even after those gates pass, Yamori remains advisory; tests, repository diffs, independent verification, and VAIXLNS authority gates remain mandatory for any promotion. No automatic merge, deploy, canonical promotion, or code mutation is enabled.

@@ -56,3 +56,6 @@ coverage/
 
 # Local tooling state
 .direnv/
+
+# Yamori project-local map, history and generated explanations
+.yamori/
