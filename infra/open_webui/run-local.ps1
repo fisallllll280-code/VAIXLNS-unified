@@ -65,6 +65,9 @@ if (-not (Test-Path $EnvFile)) {
 }
 if ((Read-Env "WEBUI_SECRET_KEY") -match "^$|REPLACE_") { Save-Env "WEBUI_SECRET_KEY" (New-RandomSecret) }
 if ((Read-Env "VX_GATEWAY_API_KEY") -match "^$|REPLACE_") { Save-Env "VX_GATEWAY_API_KEY" (New-RandomSecret) }
+if ((Read-Env "WEBUI_ADMIN_EMAIL") -match "^$") { Save-Env "WEBUI_ADMIN_EMAIL" "vaixlns-admin@local.invalid" }
+if ((Read-Env "WEBUI_ADMIN_PASSWORD") -match "^$|REPLACE_") { Save-Env "WEBUI_ADMIN_PASSWORD" (New-RandomSecret) }
+if ((Read-Env "WEBUI_ADMIN_NAME") -match "^$") { Save-Env "WEBUI_ADMIN_NAME" "VAIXLNS Local Admin" }
 if ((Read-Env "VX_OLLAMA_MODEL") -match "^$|REPLACE_") { Save-Env "VX_OLLAMA_MODEL" $DefaultModel }
 if (-not (Read-Env "OPEN_WEBUI_PORT")) { Save-Env "OPEN_WEBUI_PORT" "3000" }
 if (-not (Read-Env "VX_GATEWAY_PORT")) { Save-Env "VX_GATEWAY_PORT" "8001" }
@@ -77,13 +80,20 @@ $WebUIPort = Read-Env "OPEN_WEBUI_PORT"
 if (-not $GatewayPort) { $GatewayPort = "8001" }
 if (-not $WebUIPort) { $WebUIPort = "3000" }
 $Gateway = "http://127.0.0.1:$GatewayPort"
-$Headers = @{ Authorization = "Bearer " + (Read-Env "VX_GATEWAY_API_KEY") }
+$Headers = @{ Authorization = ("Bearer " + (Read-Env "VX_GATEWAY_API_KEY")) }
 
 Write-Host ""
 Write-Host "Starting Open WebUI, VX Gateway, and Ollama..."
 Compose @("up", "-d", "--build")
 Status "Compose stack" "STARTED"
 
+$ollamaReady = $false
+for ($i = 0; $i -lt 45; $i++) {
+    & docker compose --env-file $EnvFile -f $ComposeFile exec -T ollama ollama list 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { $ollamaReady = $true; break }
+    Start-Sleep -Seconds 2
+}
+if (-not $ollamaReady) { throw "Ollama container did not become ready." }
 Write-Host "Downloading the configured local model into the persistent Ollama volume..."
 Compose @("exec", "-T", "ollama", "ollama", "pull", $Model)
 Compose @("restart", "vx-gateway")
@@ -132,6 +142,55 @@ Status "Live Ollama streaming through VX Gateway" "PASS"
 $webuiReachability = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T open-webui python -c "import os,urllib.request; r=urllib.request.Request('http://vx-gateway:8000/v1/models',headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY']}); print(urllib.request.urlopen(r,timeout=10).read().decode())")
 if ($LASTEXITCODE -ne 0 -or $webuiReachability -notmatch [regex]::Escape($Model)) { throw "Open WebUI container cannot reach its configured VX Gateway." }
 Status "Open WebUI container to VX Gateway route" "PASS"
+
+$uiReady = $false
+for ($i = 0; $i -lt 60; $i++) {
+    try {
+        $uiResponse = Invoke-WebRequest -UseBasicParsing -Uri ("http://127.0.0.1:" + $WebUIPort + "/") -TimeoutSec 5
+        if ($uiResponse.StatusCode -ge 200 -and $uiResponse.StatusCode -lt 400) { $uiReady = $true; break }
+    } catch { Start-Sleep -Seconds 2 }
+}
+if (-not $uiReady) { throw "Open WebUI did not become ready." }
+$WebUI = "http://127.0.0.1:$WebUIPort"
+$adminEmail = Read-Env "WEBUI_ADMIN_EMAIL"
+$adminPassword = Read-Env "WEBUI_ADMIN_PASSWORD"
+$session = $null
+try {
+    $session = Post-Json "$WebUI/api/v1/auths/signin" @{} @{email=$adminEmail;password=$adminPassword}
+} catch {
+    Write-Host "Stored bootstrap credentials did not sign in. Enter the existing local Open WebUI administrator credentials."
+    $adminEmail = Read-Host "Open WebUI administrator email"
+    $securePassword = Read-Host "Open WebUI administrator password" -AsSecureString
+    $ptr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+    try { $adminPassword = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+    finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+    $session = Post-Json "$WebUI/api/v1/auths/signin" @{} @{email=$adminEmail;password=$adminPassword}
+}
+if (-not $session.token) { throw "Open WebUI did not return a bearer session token." }
+$UIHeaders = @{ Authorization = ("Bearer " + $session.token) }
+$uiModels = Invoke-RestMethod -Uri "$WebUI/api/models" -Headers $UIHeaders -TimeoutSec 30
+if (-not ($uiModels.data | Where-Object { $_.id -eq $Model })) { throw "Open WebUI cannot see the model through its configured VX Gateway connection." }
+Status "Open WebUI authenticated model discovery" "PASS" $Model
+
+$uiChat = Post-Json "$WebUI/api/chat/completions" $UIHeaders @{
+    model=$Model
+    messages=@(@{role="user";content="Reply with exactly VX_OPEN_WEBUI_TO_VX_OK"})
+    temperature=0
+    stream=$false
+}
+if (-not $uiChat.choices[0].message.content) { throw "Open WebUI chat did not return a model response." }
+Status "Live Open WebUI -> VX Gateway -> Ollama completion" "PASS"
+
+$toolBefore = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T vx-gateway python -c "from infra.durable_store import DurableEventStore; s=DurableEventStore('/data/vx-gateway.sqlite3'); print(sum(1 for e in s.events() if e.event_type=='VX_GATEWAY_TOOL_RESULT')); s.close()").Trim()
+$toolChat = Post-Json "$WebUI/api/chat/completions" $UIHeaders @{
+    model=$Model
+    messages=@(@{role="user";content="Call the github.read_file tool with exactly the argument path=README.md. Wait for its result, then summarize the README in one sentence."})
+    temperature=0
+    stream=$false
+}
+$toolAfter = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T vx-gateway python -c "from infra.durable_store import DurableEventStore; s=DurableEventStore('/data/vx-gateway.sqlite3'); print(sum(1 for e in s.events() if e.event_type=='VX_GATEWAY_TOOL_RESULT')); s.close()").Trim()
+if ($LASTEXITCODE -ne 0 -or [int]$toolAfter -le [int]$toolBefore) { throw "The Open WebUI model did not complete the registered GitHub tool call." }
+Status "Open WebUI model -> governed GitHub tool -> evidence ledger" "PASS" ($toolBefore + " -> " + $toolAfter)
 
 $before = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T vx-gateway python -c "from infra.durable_store import DurableEventStore; s=DurableEventStore('/data/vx-gateway.sqlite3'); print(str(s.verify_integrity())+':'+str(len(s.events()))); s.close()").Trim()
 if ($LASTEXITCODE -ne 0 -or $before -notmatch "^True:") { throw "Ledger integrity failed before restart." }
