@@ -65,8 +65,12 @@ class KnowledgeVault:
             raise ValueError("INVALID_MAX_FILE_BYTES")
         self.root.mkdir(parents=True, exist_ok=True)
         self._meta = self.root / ".vaixlns"
+        if self._meta.is_symlink():
+            raise AccessDenied("AUDIT_PATH_SYMLINK_REJECTED")
         self._meta.mkdir(exist_ok=True)
         self._ledger = self._meta / "events.jsonl"
+        if self._ledger.is_symlink():
+            raise AccessDenied("AUDIT_LEDGER_SYMLINK_REJECTED")
 
     @staticmethod
     def _normalise_relative(raw: str) -> PurePosixPath:
@@ -104,6 +108,8 @@ class KnowledgeVault:
         return target
 
     def _append_event(self, operation: str, path: str, content: bytes) -> VaultEvent:
+        if self._ledger.is_symlink():
+            raise AccessDenied("AUDIT_LEDGER_SYMLINK_REJECTED")
         with self._ledger_lock:
             events = self.events()
             previous = events[-1].event_hash if events else "0" * 64
@@ -125,6 +131,8 @@ class KnowledgeVault:
             return VaultEvent(**record)
 
     def events(self) -> tuple[VaultEvent, ...]:
+        if self._ledger.is_symlink():
+            raise AccessDenied("AUDIT_LEDGER_SYMLINK_REJECTED")
         if not self._ledger.exists():
             return ()
         result: list[VaultEvent] = []
@@ -246,10 +254,17 @@ def compile_skill_draft(
     *, name: str, purpose: str, steps: Iterable[str], source_refs: Iterable[str] = ()
 ) -> str:
     """Compile a human-readable skill draft. This function never executes it."""
+    if not isinstance(name, str) or not name.strip():
+        raise VaultError("INVALID_SKILL_NAME")
     slug = re.sub(r"[^a-z0-9-]+", "-", name.strip().lower()).strip("-")
     if not slug or len(slug) > 80:
         raise VaultError("INVALID_SKILL_NAME")
-    clean_steps = [step.strip() for step in steps if isinstance(step, str) and step.strip()]
+    if isinstance(steps, (str, bytes)) or steps is None:
+        raise VaultError("INVALID_SKILL_STEPS")
+    try:
+        clean_steps = [step.strip() for step in steps if isinstance(step, str) and step.strip()]
+    except TypeError:
+        raise VaultError("INVALID_SKILL_STEPS") from None
     if not clean_steps or len(clean_steps) > 50:
         raise VaultError("INVALID_SKILL_STEPS")
     safe_purpose = purpose.strip() if isinstance(purpose, str) else ""
