@@ -244,6 +244,75 @@
         "references": []
       },
       "notes": "Cross-platform adapters are not evidenced; target OS matrix must be tested."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "openhands-agent-canvas",
+      "display_name": "OpenHands Agent Canvas + Agent Server",
+      "category": "automation",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "https_api",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": [
+          "local",
+          "docker",
+          "self_hosted_vm",
+          "remote_agent_server"
+        ]
+      },
+      "capabilities": [
+        {
+          "capability_id": "openhands.conversations",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Create and manage coding-agent conversations."
+        },
+        {
+          "capability_id": "openhands.workspace",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Read or modify an isolated project workspace."
+        },
+        {
+          "capability_id": "openhands.terminal",
+          "access_mode": "irreversible_external",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Run commands inside a controlled execution sandbox."
+        },
+        {
+          "capability_id": "openhands.acp_agents",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Dispatch supported ACP coding agents through the Agent Server."
+        },
+        {
+          "capability_id": "openhands.automations",
+          "access_mode": "non_idempotent_write",
+          "status": "discovered",
+          "approval_required": true,
+          "description": "Schedule or trigger agent workflows; publication and external mutations require separate approval."
+        }
+      ],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "Official OpenHands Agent Canvas and ACP documentation",
+        "verified": false,
+        "references": [
+          "https://github.com/OpenHands/OpenHands",
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/overview",
+          "https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents"
+        ]
+      },
+      "notes": "Candidate engineering execution plane only. VAIXLNS VV policy and VX orchestration remain authoritative. Agent Server owns execution and provider credentials; isolate workspaces, least-privilege tokens, egress controls and approval gates are required. No runtime connection or operation has been verified."
     }
   ]
 }
