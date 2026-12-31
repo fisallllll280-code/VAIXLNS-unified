@@ -62,6 +62,8 @@ services:
       WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-VAIXLNS Local Admin}
       WEBUI_AUTH: "true"
       ENABLE_BEARER_SESSIONS: "true"
+      CORS_ALLOW_ORIGIN: http://127.0.0.1:${OPEN_WEBUI_PORT:-3000}
+      WEBUI_AUTH_COOKIE_SAME_SITE: lax
       ENABLE_SIGNUP: "false"
       DEFAULT_USER_ROLE: pending
       ENABLE_PERSISTENT_CONFIG: "false"
