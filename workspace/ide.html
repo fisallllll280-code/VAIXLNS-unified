@@ -86,7 +86,7 @@ async function loadTools(){try{const d=await api('/workspace/editor/file?path=co
 function safeProjectSlug(value){return value.toLowerCase().replace(/[^a-z0-9_-]/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'vaixlns-starter'}
 async function createStarter(){
  const slug=safeProjectSlug($('projectName').value),brief=$('projectBrief').value.trim()||'تطبيق VAIXLNS';
- const safeTitle=brief.replace(/[<>&"]/g,'');
+ const safeTitle=brief.replace(/\s+/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\\/g,'&#92;').replace(new RegExp(String.fromCharCode(96),'g'),'&#96;');
  const files=[
   {name:'index.html',content:'<!doctype html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>'+safeTitle+'</title><link rel="stylesheet" href="styles.css">\n</head>\n<body><main class="app"><section class="panel"><small>VAIXLNS APP STARTER</small><h1>'+safeTitle+'</h1><p>مشروع بداية متعدد الملفات قابل للتطوير.</p><button id="action">جرّب التفاعل</button><p id="result">جاهز.</p></section></main><script src="app.js"><\/script></body></html>\n'},
   {name:'styles.css',content:':root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0b1020;color:#edf3fb}*{box-sizing:border-box}body{margin:0;padding:32px}.app{max-width:900px;margin:auto}.panel{background:#142039;border:1px solid #2a3851;border-radius:16px;padding:24px}button{padding:10px 16px;border-radius:9px;border:1px solid #277d70;background:#15584e;color:white;cursor:pointer}small{color:#9aabc2}\n'},
