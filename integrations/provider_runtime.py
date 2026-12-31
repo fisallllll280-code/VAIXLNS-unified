@@ -89,6 +89,7 @@ class LocalProvider:
     def infer(self, prompt: str, model: str | None = None) -> dict[str, Any]:
         prompt = prompt.strip()
         if not prompt: raise ProviderUnavailable("PROMPT_REQUIRED")
+        self._validated_base()
         if len(prompt) > 8000: raise ProviderUnavailable("PROMPT_TOO_LONG")
         selected_model = (model or self.model).strip()
         if not selected_model or len(selected_model) > 200:
