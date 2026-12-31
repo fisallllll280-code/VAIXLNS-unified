@@ -1,0 +1,36 @@
+name: VAIXLNS Firecrawl Provider Contracts
+
+on:
+  pull_request:
+    paths:
+      - "website_intelligence/**"
+      - "tests/test_firecrawl_provider.py"
+      - "language/examples/firecrawl_provider.vxsl"
+      - "docs/integration/FIRECRAWL_PROVIDER_V1.md"
+      - ".github/workflows/firecrawl-provider-tests.yml"
+  push:
+    branches:
+      - "feat/website-intelligence-native-v1"
+    paths:
+      - "website_intelligence/**"
+      - "tests/test_firecrawl_provider.py"
+      - "language/examples/firecrawl_provider.vxsl"
+      - "docs/integration/FIRECRAWL_PROVIDER_V1.md"
+      - ".github/workflows/firecrawl-provider-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Firecrawl adapter tests
+        run: python -m unittest tests.test_firecrawl_provider -v
+      - name: Run native website capture tests
+        run: python -m unittest tests.test_website_intelligence_capture -v
