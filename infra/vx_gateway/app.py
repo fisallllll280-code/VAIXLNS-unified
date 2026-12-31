@@ -174,7 +174,7 @@ def cloud_fallback_allowed(body: dict[str, Any]) -> bool:
                 and os.getenv("VX_FALLBACK_API_KEY")
                 and os.getenv(model_source))
 
-async def cloud_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
+async def cloud_chat(messages: list[dict[str, Any]], request_body: dict[str, Any]) -> dict[str, Any]:
     if not os.getenv("VX_FALLBACK_API_KEY") or not os.getenv("VX_FALLBACK_MODEL"):
         raise RuntimeError("CLOUD_FALLBACK_NOT_CONFIGURED")
     base = os.getenv("VX_FALLBACK_BASE_URL", "").rstrip("/")
@@ -183,13 +183,13 @@ async def cloud_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
     async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
         response = await client.post(base + "/chat/completions",
             headers={"Authorization": "Bearer " + os.environ["VX_FALLBACK_API_KEY"]},
-            json={"model": os.environ["VX_FALLBACK_MODEL"], "messages": messages, "stream": False})
+            json={"model": os.environ["VX_FALLBACK_MODEL"], "messages": messages, "stream": False, **{k: request_body[k] for k in ("temperature", "top_p", "max_tokens", "max_completion_tokens", "stop", "seed") if k in request_body}})
         response.raise_for_status()
         data = response.json()
     content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
     return {"message": {"role": "assistant", "content": content}, "_vx_provider": "cloud_fallback"}
 
-async def cloud_stream(messages: list[dict[str, Any]]):
+async def cloud_stream(messages: list[dict[str, Any]], request_body: dict[str, Any]):
     if not os.getenv("VX_FALLBACK_API_KEY") or not os.getenv("VX_FALLBACK_MODEL"):
         raise RuntimeError("CLOUD_FALLBACK_NOT_CONFIGURED")
     base = os.getenv("VX_FALLBACK_BASE_URL", "").rstrip("/")
@@ -198,7 +198,7 @@ async def cloud_stream(messages: list[dict[str, Any]]):
     async with httpx.AsyncClient(timeout=httpx.Timeout(TIMEOUT), follow_redirects=False) as client:
         async with client.stream("POST", base + "/chat/completions",
             headers={"Authorization": "Bearer " + os.environ["VX_FALLBACK_API_KEY"]},
-            json={"model": os.environ["VX_FALLBACK_MODEL"], "messages": messages, "stream": True}) as response:
+            json={"model": os.environ["VX_FALLBACK_MODEL"], "messages": messages, "stream": True, **{k: request_body[k] for k in ("temperature", "top_p", "max_tokens", "max_completion_tokens", "stop", "seed") if k in request_body}}) as response:
             response.raise_for_status()
             async for line in response.aiter_lines():
                 if not line or not line.startswith("data:"):
@@ -279,7 +279,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
                     raise
                 served_model = os.environ["VX_FALLBACK_MODEL"]
                 record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": served_model, "data_classification": "public"})
-                async for item in cloud_stream(messages):
+                async for item in cloud_stream(messages, request_body):
                     content = (item.get("message") or {}).get("content") or ""
                     if content:
                         collected.append(content)
@@ -447,7 +447,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
             except (RuntimeError, asyncio.TimeoutError):
                 if not cloud_fallback_allowed(body):
                     raise
-                first = await asyncio.wait_for(cloud_chat(messages), timeout=TIMEOUT + 2)
+                first = await asyncio.wait_for(cloud_chat(messages, body), timeout=TIMEOUT + 2)
                 served_model = os.environ["VX_FALLBACK_MODEL"]
                 record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": served_model, "data_classification": "public"})
             calls = first.get("message", {}).get("tool_calls", []) or []
@@ -484,6 +484,11 @@ async def completions(request: Request, authorization: str | None = Header(defau
         text = final.get("message", {}).get("content", "")
         if not isinstance(text, str):
             raise RuntimeError("MODEL_RESPONSE_INVALID")
+        prompt_tokens = int(first.get("prompt_eval_count", 0) or 0)
+        completion_tokens = int(first.get("eval_count", 0) or 0)
+        if calls and final is not first:
+            prompt_tokens += int(final.get("prompt_eval_count", 0) or 0)
+            completion_tokens += int(final.get("eval_count", 0) or 0)
         record(execution_id, "verification", "VERIFIED", {"response_sha256": hashlib.sha256(text.encode()).hexdigest(), "nonempty": bool(text)})
         record(execution_id, "result", "SUCCESS", {"response_sha256": hashlib.sha256(text.encode()).hexdigest()})
     except HTTPException:
@@ -507,7 +512,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
             yield "data: " + json.dumps({"id": response_id, "object": "chat.completion.chunk", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}) + "\n\n"
             yield "data: [DONE]\n\n"
         return StreamingResponse(event_stream(), media_type="text/event-stream")
-    return JSONResponse({"id": response_id, "object": "chat.completion", "created": int(time.time()), "model": served_model, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
+    return JSONResponse({"id": response_id, "object": "chat.completion", "created": int(time.time()), "model": served_model, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens}})
 
 
 @app.post("/mcp")
