@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0.0",
+  "id": "VAIXLNS-WEBSITE-INTELLIGENCE-TOOLCHAIN-001",
+  "authority": "VAIXLNS",
+  "lifecycle": "PROPOSED_TOOLCHAIN",
+  "policy": {
+    "authorization_required": true,
+    "default_target_scope": "same_origin",
+    "public_targets_only": true,
+    "secrets_in_source": false,
+    "external_writes": false,
+    "canonical_promotion_requires_separate_authority": true
+  },
+  "components": [
+    {
+      "id": "vaixlns-native-capture",
+      "category": "native_engine",
+      "state": "IMPLEMENTED_IN_FEATURE_BRANCH",
+      "source": "website_intelligence/capture.py",
+      "role": "Bounded static snapshot, local resource rewriting, manifest digest and ZIP export",
+      "capabilities": [
+        "website.capture",
+        "website.assets.archive",
+        "website.snapshot.export"
+      ],
+      "limitations": [
+        "No JavaScript execution",
+        "No server-side backend/database capture",
+        "DNS rebinding hardening and recursive CSS dependency capture remain open"
+      ]
+    },
+    {
+      "id": "firecrawl-v2",
+      "category": "remote_discovery_provider",
+      "state": "ADAPTER_IMPLEMENTED_RUNTIME_NOT_CONNECTED",
+      "source": "website_intelligence/firecrawl_provider.py",
+      "upstream": "https://docs.firecrawl.dev/",
+      "role": "URL map, HTML/Markdown extraction, bounded crawl start and status retrieval",
+      "capabilities": [
+        "firecrawl.map",
+        "firecrawl.scrape",
+        "firecrawl.crawl.start",
+        "firecrawl.crawl.status"
+      ],
+      "license": "Hosted API; account entitlement and API credential required",
+      "limitations": [
+        "Live runtime key not configured by this change",
+        "Provider unit tests use fake transport"
+      ]
+    },
+    {
+      "id": "website-downloader",
+      "category": "offline_mirror_reference",
+      "state": "EVALUATED_CANDIDATE_NOT_COPIED",
+      "upstream": "https://github.com/PKHarsimran/website-downloader",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2024-2026 Harsimran Sidhu",
+      "role": "Reference for static HTML/CSS/JavaScript/assets/fonts, relative-link rewriting, incremental update, ZIP/WARC and crawl manifest",
+      "integration_strategy": "Reimplement compatible features in the VAIXLNS engine; if source files are later reused, preserve the upstream MIT copyright and license text."
+    },
+    {
+      "id": "siteone-crawler",
+      "category": "advanced_offline_export_reference",
+      "state": "EVALUATED_CANDIDATE_NOT_COPIED",
+      "upstream": "https://github.com/janreges/siteone-crawler",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2023-2026 Ján Regeš",
+      "role": "Reference for framework-aware offline export and optional browser-rendered pages",
+      "integration_strategy": "Use as a separately isolated optional adapter after license, dependency, and security review; do not silently embed its runtime."
+    },
+    {
+      "id": "webscoop",
+      "category": "cross_platform_mirror_reference",
+      "state": "EVALUATED_CANDIDATE_NOT_COPIED",
+      "upstream": "https://github.com/MIDILLI-Tech/webscoop",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 WebScoop Contributors",
+      "role": "Reference for a cross-platform desktop mirroring workflow",
+      "integration_strategy": "Keep as an optional external desktop adapter candidate; VAIXLNS remains the policy, evidence and project authority."
+    }
+  ],
+  "pipeline": [
+    "VAIXLNS intent and explicit site authorization",
+    "VX policy and same-origin scope gate",
+    "Firecrawl URL discovery and extraction",
+    "Native snapshot engine and asset archive",
+    "Manifest, SHA-256 and archive integrity checks",
+    "Append-only evidence and replayable job state",
+    "Human review and separate release approval"
+  ],
+  "acceptance_gates": [
+    "Live Firecrawl credentials are supplied through the protected runtime secret manager",
+    "Live map/scrape/crawl smoke tests pass against an authorized target",
+    "CSS imports and nested assets are recursively resolved within scope",
+    "DNS rebinding and redirect escape tests pass",
+    "Snapshot archive reopens and every local asset reference resolves",
+    "Restart/resume and partial-failure evidence is durable",
+    "Cross-platform console workflow is connected to real backend job state"
+  ]
+}
