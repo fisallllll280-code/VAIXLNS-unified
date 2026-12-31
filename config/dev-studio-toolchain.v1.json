@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "id": "VAIXLNS-DEVELOPER-STUDIO-TOOLCHAIN-001",
+  "authority": "VAIXLNS",
+  "lifecycle": "EVALUATED_CAPABILITY_CATALOG",
+  "policy": {
+    "third_party_source_copy_requires_license_review": true,
+    "preserve_upstream_copyright_and_license": true,
+    "default_execution": "disabled_until_adapter_and_sandbox_verified",
+    "browser_never_receives_provider_secrets": true,
+    "file_mutations": "durable_draft_then_authenticated_apply",
+    "no_auto_deploy": true
+  },
+  "tools": [
+    {
+      "id": "monaco-editor",
+      "name": "Monaco Editor",
+      "category": "code_editor",
+      "upstream": "https://github.com/microsoft/monaco-editor",
+      "license": "MIT",
+      "license_status": "upstream_project_identifies_MIT",
+      "state": "UI_INTEGRATION_IN_PROGRESS",
+      "role": "VS-Code-class in-browser editing, syntax highlighting, file navigation",
+      "integration": "Pinned browser loader with plain-text fallback; repository files are read through VAIXLNS API."
+    },
+    {
+      "id": "openhands-agent-canvas",
+      "name": "OpenHands Agent Canvas",
+      "category": "coding_agent_workspace",
+      "upstream": "https://github.com/OpenHands/OpenHands",
+      "license": "MIT",
+      "license_status": "LICENSE_FILE_VERIFIED",
+      "state": "DISCOVERED_ADAPTER_NOT_CONNECTED",
+      "role": "Multi-agent coding workspace, local/remote/cloud backends, ACP agent clients",
+      "integration": "Connect through the existing OpenHands provider boundary; require isolated workspace and health verification."
+    },
+    {
+      "id": "openhands-software-agent-sdk",
+      "name": "OpenHands Software Agent SDK",
+      "category": "coding_agent_runtime",
+      "upstream": "https://github.com/OpenHands/software-agent-sdk",
+      "license": "MIT",
+      "license_status": "LICENSE_FILE_VERIFIED",
+      "state": "DISCOVERED_ADAPTER_NOT_CONNECTED",
+      "role": "Agent sessions, tools, workspaces, REST/WebSocket Agent Server",
+      "integration": "Use Agent Server API behind VAIXLNS identity, policy, evidence and approval."
+    },
+    {
+      "id": "github-mcp-server",
+      "name": "GitHub MCP Server",
+      "category": "repository_operations",
+      "upstream": "https://github.com/github/github-mcp-server",
+      "license": "MIT",
+      "license_status": "LICENSE_FILE_VERIFIED",
+      "state": "GITHUB_CONNECTOR_AVAILABLE_MCP_SERVER_NOT_DEPLOYED",
+      "role": "Repository, issue, pull request and workflow tool surface",
+      "integration": "Reuse the connected GitHub integration; optionally host MCP adapter after scope and auth review."
+    },
+    {
+      "id": "appsmith",
+      "name": "Appsmith",
+      "category": "visual_app_builder",
+      "upstream": "https://github.com/appsmithorg/appsmith",
+      "license": "Apache-2.0",
+      "license_status": "LICENSE_FILE_VERIFIED",
+      "state": "EVALUATED_OPTIONAL_SERVICE",
+      "role": "Visual internal-tool and dashboard builder with data-source bindings",
+      "integration": "Expose as optional isolated studio/adapter; do not copy the full platform into the VAIXLNS core."
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "category": "backend_database_auth",
+      "upstream": "https://github.com/supabase/supabase",
+      "license": "Apache-2.0",
+      "license_status": "LICENSE_FILE_VERIFIED",
+      "state": "CONNECTOR_AVAILABLE_RUNTIME_SCOPE_REQUIRED",
+      "role": "Postgres, auth, storage, realtime and backend platform",
+      "integration": "Use the existing account connector and scoped project binding; no duplicate project creation."
+    },
+    {
+      "id": "firecrawl-v2",
+      "name": "Firecrawl",
+      "category": "web_research_extraction",
+      "upstream": "https://docs.firecrawl.dev/",
+      "license": "Hosted API; not a source-copy license",
+      "license_status": "SERVICE_API",
+      "state": "ADAPTER_IMPLEMENTED_RUNTIME_NOT_CONNECTED",
+      "role": "Web search, map, scrape and bounded crawl",
+      "integration": "Use the existing VAIXLNS v2 adapter and server-side secret manager."
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "category": "preview_deploy",
+      "upstream": "https://vercel.com/docs",
+      "license": "Hosted service; not a source-copy license",
+      "license_status": "SERVICE_API",
+      "state": "PROVIDER_DISCOVERED",
+      "role": "Builds, previews, deployment status, domains and releases",
+      "integration": "Use the existing deployment provider boundary; production promotion stays approval-gated."
+    }
+  ],
+  "acceptance": {
+    "editor": "Browse, read, draft, conflict-check, and authenticated apply; no browser-side credentials.",
+    "agent_runtime": "Real Agent Server health check, isolated workspace, bounded tools and traceable events.",
+    "app_builder": "Generate a project scaffold, preview it, run tests, and preserve generated source as drafts until approved.",
+    "external_tools": "Each provider must have a scoped adapter, health check, failure tests, license evidence and lifecycle state.",
+    "release": "No production deployment or canonical promotion without explicit approval and passing evidence."
+  }
+}

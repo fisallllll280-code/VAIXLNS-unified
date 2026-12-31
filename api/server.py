@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from infra.durable_store import DurableEventStore
 from infra.vlns_server_client import ServerConfig, VLNSServerClient
 from workspace.fabric import WorkspaceFabric
+from workspace.editor import EditorError, WorkspaceEditor
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
 from integrations.connector_runtime.registry import ConnectorRegistry
 from integrations.provider_runtime import LocalProvider, ProviderUnavailable
@@ -62,6 +63,12 @@ class WorkspaceAgentRunRequest(BaseModel):
     session_id: str | None = None
 
 
+class EditorDraftRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=512)
+    content: str = Field(max_length=512_000)
+    expected_sha: str = Field(default="", max_length=64)
+
+
 def _authorized(authorization: str | None) -> bool:
     token = os.getenv("VAIXLNS_API_TOKEN")
     if not token or not token.strip():
@@ -80,6 +87,9 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     workspace_db = Path(os.getenv("VAIXLNS_WORKSPACE_DB_PATH", str(default_workspace_db)))
     workspace = WorkspaceFabric(workspace_db, root)
     app.state.workspace_fabric = workspace
+    editor_db = Path(os.getenv("VAIXLNS_EDITOR_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".editor.db"))))
+    editor = WorkspaceEditor(editor_db, root)
+    app.state.workspace_editor = editor
     queue_path = Path(os.getenv("VAIXLNS_AGENT_QUEUE_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".agent-jobs.db"))))
     agent_queue = DurableAgentQueue(queue_path)
     supervisor = AgentSupervisor(agent_queue, workspace.run_agent, poll_seconds=float(os.getenv("VAIXLNS_AGENT_POLL_SECONDS", "1")))
@@ -393,6 +403,83 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "handler_mode": "bounded_local_workspace_analysis",
             "paid_calls_enabled": False,
         }
+
+
+    # Repository IDE. Files are read through a strict text allowlist; edits are
+    # staged as durable drafts and only applied through an authenticated action.
+    @app.get("/ide", response_class=HTMLResponse)
+    def repository_ide() -> HTMLResponse:
+        ide_path = Path(__file__).resolve().parents[1] / "workspace" / "ide.html"
+        try:
+            return HTMLResponse(ide_path.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="REPOSITORY_IDE_NOT_INSTALLED") from None
+
+    @app.get("/workspace/editor/tree")
+    def editor_tree(
+        q: str | None = None,
+        limit: int = 300,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return {"files": editor.list_files(query=q, limit=limit), "root": str(root)}
+        except EditorError as exc:
+            raise HTTPException(status_code=422, detail=exc.code) from None
+
+    @app.get("/workspace/editor/file")
+    def editor_read_file(
+        path: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return editor.read_file(path)
+        except EditorError as exc:
+            status_code = 404 if exc.code == "FILE_NOT_FOUND" else 422
+            raise HTTPException(status_code=status_code, detail=exc.code) from None
+
+    @app.get("/workspace/editor/drafts")
+    def editor_list_drafts(
+        limit: int = 50,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"drafts": editor.list_drafts(limit=limit)}
+
+    @app.post("/workspace/editor/drafts", status_code=201)
+    def editor_create_draft(
+        request: EditorDraftRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return {"draft": editor.create_draft(
+                request.path, request.content, request.expected_sha
+            )}
+        except EditorError as exc:
+            status_code = 409 if exc.code == "FILE_CHANGED_SINCE_OPEN" else 422
+            raise HTTPException(status_code=status_code, detail=exc.code) from None
+
+    @app.post("/workspace/editor/drafts/{draft_id}/apply")
+    def editor_apply_draft(
+        draft_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return {"result": editor.apply_draft(draft_id)}
+        except EditorError as exc:
+            if exc.code == "DRAFT_NOT_FOUND":
+                status_code = 404
+            elif exc.code in {"FILE_CHANGED_SINCE_DRAFT", "DRAFT_NOT_PENDING"}:
+                status_code = 409
+            else:
+                status_code = 422
+            raise HTTPException(status_code=status_code, detail=exc.code) from None
 
     return app
 

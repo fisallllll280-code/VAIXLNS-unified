@@ -1,5 +1,18 @@
 VAIXLNS Ω∞ — Sovereign Knowledge & Reality Engineering
 
+## Repository IDE & Build Studio
+
+The unified workspace includes a repository-native editor and app starter:
+
+- Start the API: `uvicorn api.server:app --host 127.0.0.1 --port 8000`
+- Open the workspace: `http://127.0.0.1:8000/dashboard`
+- Open the repository IDE: `http://127.0.0.1:8000/ide`
+- Browse allowlisted source files, create durable edit drafts, review SHA-256 conflicts, and explicitly apply approved drafts.
+- Generate a multi-file starter under `apps/<project>/`; each file remains a draft until individually applied.
+
+Set `VAIXLNS_API_TOKEN` before exposing the service beyond a trusted local environment. The editor does not execute shell commands, commit, push, or deploy code. See [Repository IDE & Build Studio](docs/ui/VAIXLNS_REPOSITORY_IDE_BUILD_STUDIO_V1.md).
+
+
 أنت الآن تدفع المعمارية إلى مستوى أوسع من حوكمة المعرفة: هندسة شروط إنتاج المعرفة، وحدود الثقة فيها، وانتقالها إلى القرار والتنفيذ، مع نمذجة رياضية وفيزيائية وحاسوبية قابلة للاختبار.
 
 لن نضيف أسماء طبقات فقط. سنربط كل طبقة بـ:

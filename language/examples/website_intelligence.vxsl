@@ -1,0 +1,32 @@
+# VAIXLNS Website Intelligence — VXSL source contract v1
+system WebsiteIntelligence {
+  domain web_archival
+  domain interface_analysis
+  state DISCOVERED
+  state AUTHORIZED
+  state CAPTURING
+  state SNAPSHOTTED
+  state VERIFIED
+  state PARTIAL
+  state REJECTED
+  capability website.capture
+  capability website.assets.archive
+  capability website.structure.analyze
+  capability website.snapshot.export
+  constraint explicit_authorization_required
+  constraint http_https_only
+  constraint public_network_addresses_only
+  constraint deny_redirects
+  constraint same_origin_by_default
+  constraint respect_robots_policy
+  constraint bounded_pages_resources_bytes_and_time
+  constraint no_credentials_or_private_backends
+  constraint no_production_publish_without_approval
+  prove deterministic_manifest_digest
+  prove local_asset_reference_integrity
+  prove archive_contains_manifest
+  prove policy_denials_fail_closed
+  interface WebsiteCaptureRequest
+  interface WebsiteCaptureReport
+  interface OfflineSnapshotArchive
+}

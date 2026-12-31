@@ -1,0 +1,46 @@
+name: VAIXLNS Repository IDE Tests
+
+on:
+  pull_request:
+    paths:
+      - "api/server.py"
+      - "workspace/editor.py"
+      - "workspace/ide.html"
+      - "workspace/dashboard.html"
+      - "config/dev-studio-toolchain.v1.json"
+      - "tests/test_workspace_ide.py"
+      - ".github/workflows/workspace-ide-tests.yml"
+  push:
+    branches:
+      - "feat/website-intelligence-native-v1"
+    paths:
+      - "api/server.py"
+      - "workspace/editor.py"
+      - "workspace/ide.html"
+      - "workspace/dashboard.html"
+      - "config/dev-studio-toolchain.v1.json"
+      - "tests/test_workspace_ide.py"
+      - ".github/workflows/workspace-ide-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  repository-ide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install repository dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run IDE safety and API tests
+        run: python -m pytest tests/test_workspace_ide.py tests/test_workspace_fabric.py -q
+      - name: Compile editor and API modules
+        run: python -m py_compile workspace/editor.py api/server.py
+      - name: Validate toolchain registry
+        run: python -c "import json; d=json.load(open('config/dev-studio-toolchain.v1.json')); assert len(d['tools']) >= 7"
