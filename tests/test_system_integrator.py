@@ -44,3 +44,45 @@ def test_safe_completion_only_runs_local_reversible_actions():
     assert workspace.agent_called is True
     assert result["mode"] == "safe_local_autocomplete"
     assert len(result["blocked_pending_authority"]) == 3
+
+def test_integrator_api_audit_and_completion_require_auth(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from api.server import create_app
+
+    monkeypatch.setenv("VAIXLNS_API_TOKEN", "integrator-test-secret")
+    root = tmp_path / "repo"
+    root.mkdir()
+    client = TestClient(create_app(tmp_path / "events.db", workspace_root=root))
+
+    assert client.get("/workspace/integrator/audit").status_code == 401
+    assert client.post("/workspace/integrator/complete").status_code == 401
+
+    auth = {"Authorization": "Bearer integrator-test-secret"}
+    audit = client.get("/workspace/integrator/audit", headers=auth)
+    assert audit.status_code == 200
+    audit_body = audit.json()
+    assert audit_body["authority"] == "VAIXLNS"
+    assert "findings" in audit_body
+    assert audit_body["summary"]["capabilities_live_verified"] == 0
+
+    completion = client.post("/workspace/integrator/complete", headers=auth, json={})
+    assert completion.status_code == 200
+    body = completion.json()
+    assert body["completion"]["mode"] == "safe_local_autocomplete"
+    assert "blocked_pending_authority" in body["completion"]
+    assert body["audit"]["authority"] == "VAIXLNS"
+
+
+def test_integrator_audit_is_read_only_without_auth_when_token_is_unset(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from api.server import create_app
+
+    monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
+    root = tmp_path / "repo"
+    root.mkdir()
+    client = TestClient(create_app(tmp_path / "events.db", workspace_root=root))
+
+    response = client.get("/workspace/integrator/audit")
+    assert response.status_code == 200
+    assert response.json()["summary"]["capabilities_live_verified"] == 0
+
