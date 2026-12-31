@@ -70,3 +70,9 @@ The existing Open WebUI + Ollama Compose foundation still connects directly to O
 ## Decision
 
 Use capacity pooling and governed failover to maximize practical availability. Never promise unlimited capacity, unlimited free usage, or universal tool connectivity. The system must return a truthful capacity-exhausted state when no eligible resource remains.
+
+## Open WebUI tool transport and isolation
+
+Prefer external MCP Streamable HTTP or OpenAPI tool servers behind the VX gateway for connector execution. Keep each connector in a separately scoped service identity and network boundary. Avoid importing community Python Tools/Functions into the main Open WebUI process: those execute server-side and may access the process filesystem, environment, database, and network. Keep tool execution disabled in the initial Compose sandbox. When later enabled, require a sandbox, per-tool allowlists, outbound network policy, request timeouts, output-size limits, tenant-scoped credentials, human approval for writes, and immutable action receipts.
+
+Open WebUI's documented extension types distinguish model-callable Tools/MCP/OpenAPI servers from platform-level Pipe/Filter/Action/Event Functions. Use Pipes/Filters only for UI-specific behavior; central authorization, routing, and auditing remain in VX. See the official [Tools documentation](https://docs.openwebui.com/features/tools/) and [Hardening guide](https://docs.openwebui.com/getting-started/advanced-topics/hardening/).
