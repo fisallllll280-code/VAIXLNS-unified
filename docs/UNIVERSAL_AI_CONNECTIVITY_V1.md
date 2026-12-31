@@ -86,6 +86,12 @@ Promotion requires evidence for:
 7. Add deterministic tests using mocked issuer/provider endpoints.
 8. Run sandbox integration tests only after tenant administrators configure federation.
 
+## Local user interface admission — Open WebUI
+
+Open WebUI is admitted as a replaceable self-hosted interface, not as a model provider, identity authority, policy engine, or canonical data store. The sandbox deployment contract is maintained in `config/open_webui_local_ai_fabric.v1.json` and `docs/OPEN_WEBUI_LOCAL_AI_FABRIC_V1.md`.
+
+The initial Compose profile connects Open WebUI directly to Ollama for local experimentation. This direct path bypasses the VAIXLNS policy gateway and AI request audit ledger, so it is restricted to synthetic/non-sensitive data and sandbox use. Production admission remains blocked until Open WebUI is connected to an OpenAI-compatible VX gateway that enforces caller authentication, model capability policy, redaction, request auditing, and fail-closed routing.
+
 ## Explicit non-goals
 
 - No universal OAuth login that magically authorizes every provider.
