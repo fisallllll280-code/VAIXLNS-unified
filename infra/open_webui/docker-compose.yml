@@ -20,6 +20,7 @@ services:
     environment:
       VX_OLLAMA_URL: http://ollama:11434
       VX_OLLAMA_MODEL: ${VX_OLLAMA_MODEL:?Set an installed, admitted Ollama model in .env}
+      VX_MCP_INTERNAL_TRANSPORT: http
       VX_GATEWAY_API_KEY: ${VX_GATEWAY_API_KEY:?Generate a unique gateway key in .env}
       VX_LEDGER_PATH: /data/vx-gateway.sqlite3
       VX_QUEUE_LIMIT: ${VX_QUEUE_LIMIT:-8}
