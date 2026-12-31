@@ -36,6 +36,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install -r infra/vx_gateway/requirements.txt
 
       - name: Run invention/runtime tests
         shell: bash
