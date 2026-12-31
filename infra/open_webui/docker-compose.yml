@@ -54,6 +54,7 @@ services:
     environment:
       OPENAI_API_BASE_URL: http://vx-gateway:8000/v1
       OPENAI_API_KEY: ${VX_GATEWAY_API_KEY:?Set VX_GATEWAY_API_KEY in .env}
+      ENABLE_OLLAMA_API: "false"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
       WEBUI_AUTH: "true"
       ENABLE_SIGNUP: "false"
