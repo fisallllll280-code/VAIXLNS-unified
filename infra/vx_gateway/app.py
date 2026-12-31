@@ -218,7 +218,7 @@ def request_wants_github_tool(messages: list[dict[str, Any]]) -> bool:
         if isinstance(item, dict) and item.get("role") == "user" and isinstance(item.get("content"), str)
     )
     return bool(re.search(
-        r"\\b(github_read_file|github\\.read_file|read (?:the )?(?:github|repository|repo) (?:file|readme))\\b",
+        r"\b(github_read_file|github\.read_file|read (?:the )?(?:github|repository|repo) (?:file|readme))\b",
         user_text, re.IGNORECASE
     ))
 
