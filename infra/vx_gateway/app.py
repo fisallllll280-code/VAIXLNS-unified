@@ -33,6 +33,28 @@ TOOL_TIMEOUT = max(1, int(LIMITS.get("tool_timeout_seconds", 15)))
 CIRCUIT_FAILURE_THRESHOLD = max(1, int(LIMITS.get("circuit_breaker_failure_threshold", 3)))
 CIRCUIT_COOLDOWN = max(1, int(LIMITS.get("circuit_breaker_cooldown_seconds", 20)))
 MAX_TOOL_RESULT_BYTES = max(1024, int(TOOL_POLICY.get("max_result_bytes", 12000)))
+MAX_CONCURRENCY = max(1, min(int(LIMITS.get("max_concurrency", 2)), QUEUE_LIMIT))
+
+def ollama_options(request_body: dict[str, Any]) -> dict[str, Any]:
+    options: dict[str, Any] = {}
+    temperature = request_body.get("temperature")
+    if isinstance(temperature, (int, float)) and not isinstance(temperature, bool):
+        options["temperature"] = max(0.0, min(2.0, float(temperature)))
+    top_p = request_body.get("top_p")
+    if isinstance(top_p, (int, float)) and not isinstance(top_p, bool):
+        options["top_p"] = max(0.01, min(1.0, float(top_p)))
+    seed = request_body.get("seed")
+    if isinstance(seed, int) and not isinstance(seed, bool):
+        options["seed"] = seed
+    stop = request_body.get("stop")
+    if isinstance(stop, str):
+        options["stop"] = [stop]
+    elif isinstance(stop, list) and all(isinstance(x, str) for x in stop):
+        options["stop"] = stop[:8]
+    token_limit = request_body.get("max_completion_tokens", request_body.get("max_tokens"))
+    if isinstance(token_limit, int) and not isinstance(token_limit, bool):
+        options["num_predict"] = max(1, min(8192, token_limit))
+    return options
 
 def policy_allows_model(model: str) -> bool:
     env_name = MODEL_POLICY.get("id_source")
@@ -57,7 +79,7 @@ TOOL_DEF = [{
         }
     }
 }]
-semaphore = asyncio.Semaphore(max(1, min(2, QUEUE_LIMIT)))
+semaphore = asyncio.Semaphore(MAX_CONCURRENCY)
 admission_queue: asyncio.Queue[str] = asyncio.Queue(maxsize=QUEUE_LIMIT)
 ledger: DurableEventStore | None = None
 failure_count = 0
@@ -189,7 +211,7 @@ async def cloud_stream(messages: list[dict[str, Any]]):
                 if content:
                     yield {"message": {"content": content}}
 
-async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool):
+async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool, options: dict[str, Any] | None = None):
     global failure_count, circuit_open_until
     if not MODEL or not policy_allows_model(MODEL):
         raise RuntimeError("MODEL_NOT_ADMITTED")
@@ -198,6 +220,8 @@ async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool):
     body: dict[str, Any] = {"model": MODEL, "messages": messages, "stream": True}
     if tools and policy_allows_tool(GITHUB_TOOL):
         body["tools"] = TOOL_DEF
+    if options:
+        body["options"] = options
     for attempt in range(RETRIES + 1):
         emitted = False
         try:
@@ -243,7 +267,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
           async with semaphore:
             tool_calls: list[dict[str, Any]] = []
             try:
-                async for item in ollama_stream(messages, tools=True):
+                async for item in ollama_stream(messages, tools=True, options=ollama_options(request_body)):
                     message = item.get("message") or {}
                     content = message.get("content") or ""
                     if content:
@@ -281,7 +305,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
                 tool_messages = list(messages)
                 tool_messages.append({"role": "assistant", "content": "", "tool_calls": [tool_calls[0]]})
                 tool_messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False), "name": GITHUB_TOOL, "tool_name": GITHUB_TOOL})
-                async for item in ollama_stream(tool_messages, tools=False):
+                async for item in ollama_stream(tool_messages, tools=False, options=ollama_options(request_body)):
                     content = (item.get("message") or {}).get("content") or ""
                     if content:
                         collected.append(content)
@@ -301,7 +325,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
         admission_queue.get_nowait()
         admission_queue.task_done()
 
-async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bool = False) -> dict[str, Any]:
+async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, options: dict[str, Any] | None = None, stream: bool = False) -> dict[str, Any]:
     global failure_count, circuit_open_until
     if not MODEL or not policy_allows_model(MODEL):
         raise RuntimeError("MODEL_NOT_ADMITTED")
@@ -310,6 +334,8 @@ async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bo
     body: dict[str, Any] = {"model": MODEL, "messages": messages, "stream": False}
     if tools:
         body["tools"] = TOOL_DEF
+    if options:
+        body["options"] = options
     last: Exception | None = None
     for attempt in range(RETRIES + 1):
         try:
@@ -324,8 +350,8 @@ async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, stream: bo
                 raise
             last = exc
             failure_count += 1
-            if failure_count >= 3:
-                circuit_open_until = time.monotonic() + 20
+            if failure_count >= CIRCUIT_FAILURE_THRESHOLD:
+                circuit_open_until = time.monotonic() + CIRCUIT_COOLDOWN
             if attempt < RETRIES:
                 await asyncio.sleep(0.25 * (2 ** attempt))
     raise RuntimeError("OLLAMA_UNAVAILABLE") from last
@@ -417,7 +443,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
     try:
         async with semaphore:
             try:
-                first = await asyncio.wait_for(ollama_chat(messages, tools=True), timeout=TIMEOUT + 2)
+                first = await asyncio.wait_for(ollama_chat(messages, tools=True, options=ollama_options(body)), timeout=TIMEOUT + 2)
             except (RuntimeError, asyncio.TimeoutError):
                 if not cloud_fallback_allowed(body):
                     raise
@@ -426,6 +452,9 @@ async def completions(request: Request, authorization: str | None = Header(defau
                 record(execution_id, "provider_decision", "ALLOW", {"provider": "cloud_fallback", "model": served_model, "data_classification": "public"})
             calls = first.get("message", {}).get("tool_calls", []) or []
             if calls:
+                if len(calls) > 1:
+                    record(execution_id, "tool_decision", "DENY", {"reason": "TOOL_CALL_LIMIT_EXCEEDED"})
+                    raise HTTPException(403, "TOOL_CALL_LIMIT_EXCEEDED")
                 tool_messages = list(messages)
                 if not policy_allows_tool(GITHUB_TOOL):
                     record(execution_id, "tool_decision", "DENY", {"tool": GITHUB_TOOL})
@@ -438,15 +467,18 @@ async def completions(request: Request, authorization: str | None = Header(defau
                         raise HTTPException(403, "TOOL_NOT_ADMITTED")
                     args = fn.get("arguments", {})
                     if isinstance(args, str):
-                        args = json.loads(args)
-                    if set(args) != {"path"}:
+                        try:
+                            args = json.loads(args)
+                        except ValueError:
+                            raise HTTPException(400, "TOOL_ARGUMENTS_INVALID")
+                    if not isinstance(args, dict) or set(args) != {"path"} or not isinstance(args.get("path"), str):
                         raise HTTPException(400, "TOOL_ARGUMENTS_INVALID")
                     record(execution_id, "tool_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": tool_grant["expires_at"]})
-                    tool_result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
+                    tool_result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=TOOL_TIMEOUT)
                     record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": tool_result["path"], "result_sha256": tool_result["content_sha256"]})
                     tool_messages.append({"role": "assistant", "content": "", "tool_calls": calls[:1]})
                     tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_TOOL, "tool_name": GITHUB_TOOL})
-                final = await asyncio.wait_for(ollama_chat(tool_messages, tools=False), timeout=TIMEOUT + 2)
+                final = await asyncio.wait_for(ollama_chat(tool_messages, tools=False, options=ollama_options(body)), timeout=TIMEOUT + 2)
             else:
                 final = first
         text = final.get("message", {}).get("content", "")
