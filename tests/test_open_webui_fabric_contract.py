@@ -29,6 +29,7 @@ class OpenWebUIContractTests(unittest.TestCase):
         self.assertTrue(security["authentication_required"])
         self.assertFalse(security["public_signup"])
         self.assertEqual(security["default_new_user_role"], "pending")
+        self.assertIn('ENABLE_OLLAMA_API: "false"', self.compose)
         self.assertIn('WEBUI_AUTH: "true"', self.compose)
         self.assertIn('ENABLE_SIGNUP: "false"', self.compose)
 
