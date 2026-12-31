@@ -44,7 +44,7 @@ Cloud fallback is implemented as an optional OpenAI-compatible adapter, but is *
 
 - Unknown models, tools, and capabilities are denied.
 - Grants are signed, capability-scoped, bound to an execution ID, and expire.
-- GitHub access is limited to a single read-only repository and bounded text-file responses.
+- GitHub access is limited to a single read-only repository and bounded text-file responses. An optional `VX_GITHUB_TOKEN` is supported for private repositories or API rate-limit resilience; keep it only in the ignored local `.env` or an ephemeral CI secret.
 - Event records contain hashes and non-secret metadata, not prompt contents or credentials.
 - Queue capacity, concurrency, timeouts, retries, and circuit-breaker cooldown are bounded.
 - Ollama has no published host port; only the gateway and UI are exposed on loopback.
