@@ -463,7 +463,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
                 tool_grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
                 for call in calls[:1]:
                     fn = call.get("function", {})
-                    if fn.get("name") != GITHUB_TOOL or not grant_valid(tool_grant, execution_id, f"tool:{GITHUB_TOOL}"):
+                    if fn.get("name") != GITHUB_FUNCTION_NAME or not grant_valid(tool_grant, execution_id, f"tool:{GITHUB_TOOL}"):
                         record(execution_id, "tool_decision", "DENY", {"tool": fn.get("name", "unknown")})
                         raise HTTPException(403, "TOOL_NOT_ADMITTED")
                     args = fn.get("arguments", {})
