@@ -62,3 +62,15 @@ D. Build Studio with multi-file drafts and preview.
 E. Agent orchestration and evidence-linked handoffs.
 F. Model/provider federation and research connectors.
 G. Cross-platform client shell, synchronization and release governance.
+
+
+## Integration Auditor and Safe Completion v1
+
+The Deep Chat workspace now exposes an evidence-aware integration auditor:
+- `GET /workspace/integrator/audit` inventories declared platform capabilities, configured connector states, provider states, agent supervisor health, workspace indexing, and registry integrity.
+- `POST /workspace/integrator/complete` performs only bounded local maintenance: rebuilds the local knowledge index and invokes the deterministic, read-only `architecture_analyst` workspace agent when registered.
+- The chat UI provides **جرد النواقص** and **فحص وتكملة المنظومة تلقائياً** actions and displays the resulting findings in the conversation.
+
+The auditor deliberately does not convert `specified`, `discovered`, or `configured_not_probed` into `connected` or `verified`. External account linking, provider credentials, production deployments, publishing, domain/secret changes, source execution, Git writes, and canonical promotion remain blocked pending the relevant authorization and independent evidence.
+
+**Completion boundary:** this is automatic detection plus safe local completion, not a claim that every external integration is connected. A missing provider adapter still requires its scoped implementation, account authorization, health probe, contract tests, and evidence.

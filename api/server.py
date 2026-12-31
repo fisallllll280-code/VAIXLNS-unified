@@ -19,6 +19,7 @@ from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
 from integrations.connector_runtime.registry import ConnectorRegistry
 from integrations.provider_runtime import LocalProvider, ProviderUnavailable
 from workspace.chat_intake import ChatIntakeError, capture_from_chat
+from workspace.system_integrator import audit_system, complete_safe_gaps
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -409,6 +410,43 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "queue": {state: sum(1 for job in jobs if job["status"] == state) for state in ("queued", "running", "succeeded", "failed")},
             "handler_mode": "bounded_local_workspace_analysis",
             "paid_calls_enabled": False,
+        }
+
+    def _system_integrator_audit(authorization: str | None) -> dict[str, Any]:
+        integrations_snapshot = integrations_status(authorization)
+        providers_snapshot = ai_provider_status(authorization)
+        jobs = agent_queue.list(limit=200)
+        runtime_snapshot = {
+            "supervisor_running": supervisor.running,
+            "processed": supervisor.processed,
+            "last_error": supervisor.last_error,
+            "queue": {state: sum(1 for job in jobs if job["status"] == state)
+                      for state in ("queued", "running", "succeeded", "failed")},
+            "handler_mode": "bounded_local_workspace_analysis",
+            "paid_calls_enabled": False,
+        }
+        return audit_system(
+            root, integrations_snapshot, providers_snapshot,
+            workspace.overview(), runtime_snapshot, workspace.list_agents(),
+        )
+
+    @app.get("/workspace/integrator/audit")
+    def workspace_integrator_audit(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return _system_integrator_audit(authorization)
+
+    @app.post("/workspace/integrator/complete")
+    def workspace_integrator_complete(
+        session_id: str | None = None,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        agents = workspace.list_agents()
+        completion = complete_safe_gaps(workspace, agents, session_id=session_id)
+        return {
+            "completion": completion,
+            "audit": _system_integrator_audit(authorization),
         }
 
 
