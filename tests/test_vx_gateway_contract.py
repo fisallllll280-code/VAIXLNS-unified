@@ -31,14 +31,46 @@ class GatewayContractTests(unittest.TestCase):
             json={"model": "not-registered", "messages": [{"role":"user","content":"hi"}]})
         self.assertEqual(response.status_code, 403)
 
-    def test_unknown_tool_denied_before_execution(self):
-        grant = self.gateway.scoped_grant("e1", "tool:unknown")
-        self.assertFalse(self.gateway.grant_valid(grant, "e1", "tool:unknownx"))
+    def test_unknown_tool_has_no_admissible_grant(self):
+        grant = {"execution_id":"e1","capability":"tool:unknown","expires_at":9999999999,"signature":"invalid"}
+        self.assertFalse(self.gateway.grant_valid(grant, "e1", "tool:unknown"))
         self.assertFalse(self.gateway.grant_valid(grant, "e2", "tool:unknown"))
 
+    def test_grant_is_signed_execution_scoped_and_policy_bound(self):
+        grant = self.gateway.scoped_grant("e1", "tool:github.read_file")
+        self.assertTrue(self.gateway.grant_valid(grant, "e1", "tool:github.read_file"))
+        self.assertFalse(self.gateway.grant_valid(grant, "e2", "tool:github.read_file"))
+        changed = dict(grant, capability="tool:unknown")
+        self.assertFalse(self.gateway.grant_valid(changed, "e1", "tool:unknown"))
+
     def test_expired_grant_denied(self):
-        grant = {"execution_id":"e1","capability":"tool:github.read_file","expires_at":1}
-        self.assertFalse(self.gateway.grant_valid(grant, "e1", "tool:github.read_file"))
+        with patch("infra.vx_gateway.app.time.time", return_value=100):
+            grant = self.gateway.scoped_grant("e1", "tool:github.read_file")
+        with patch("infra.vx_gateway.app.time.time", return_value=200):
+            self.assertFalse(self.gateway.grant_valid(grant, "e1", "tool:github.read_file"))
+
+    def test_mcp_unknown_tool_denied(self):
+        response = self.client.post("/mcp", headers=self.headers(), json={
+            "jsonrpc":"2.0","id":1,"method":"tools/call",
+            "params":{"name":"github.delete_repository","arguments":{"path":"README.md"}}
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["result"]["isError"])
+        self.assertIn("TOOL_NOT_ADMITTED", response.text)
+
+    def test_stream_endpoint_emits_openai_sse(self):
+        async def fake_stream(messages, *, tools):
+            yield {"message":{"content":"live "}}
+            yield {"message":{"content":"stream"}}
+        with patch.object(self.gateway, "ollama_stream", fake_stream):
+            response = self.client.post("/v1/chat/completions", headers=self.headers(), json={
+                "model":"tiny-test","messages":[{"role":"user","content":"hello"}],"stream":True
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/event-stream", response.headers["content-type"])
+        self.assertIn("live ", response.text)
+        self.assertIn("stream", response.text)
+        self.assertIn("data: [DONE]", response.text)
 
     def test_hash_chain_survives_restart_and_detects_tamper(self):
         path = Path(self.tmp.name) / "persist.sqlite3"
