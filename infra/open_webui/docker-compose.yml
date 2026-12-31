@@ -60,6 +60,7 @@ services:
       WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:-}
       WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-VAIXLNS Local Admin}
       WEBUI_AUTH: "true"
+      ENABLE_BEARER_SESSIONS: "true"
       ENABLE_SIGNUP: "false"
       DEFAULT_USER_ROLE: pending
       ENABLE_PERSISTENT_CONFIG: "false"
