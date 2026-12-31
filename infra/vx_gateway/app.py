@@ -214,3 +214,51 @@ async def completions(request: Request, authorization: str | None = Header(defau
             yield "data: [DONE]\n\n"
         return StreamingResponse(event_stream(), media_type="text/event-stream")
     return JSONResponse({"id": response_id, "object": "chat.completion", "created": int(time.time()), "model": MODEL, "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}})
+
+
+@app.post("/mcp")
+async def mcp_endpoint(request: Request, authorization: str | None = Header(default=None)):
+    """Stateless Streamable-HTTP JSON-RPC surface for one read-only GitHub MCP tool."""
+    if not auth_ok(authorization):
+        raise HTTPException(401, "UNAUTHORIZED")
+    try:
+        rpc = await request.json()
+    except Exception:
+        raise HTTPException(400, "INVALID_JSON_RPC")
+    method = rpc.get("method")
+    request_id = rpc.get("id")
+    params = rpc.get("params") or {}
+    if method == "notifications/initialized":
+        from fastapi import Response
+        return Response(status_code=202)
+    if method == "initialize":
+        return {"jsonrpc": "2.0", "id": request_id, "result": {
+            "protocolVersion": params.get("protocolVersion", "2025-03-26"),
+            "capabilities": {"tools": {"listChanged": False}},
+            "serverInfo": {"name": "vaixlns-github-readonly", "version": "0.1.0"}
+        }}
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": request_id, "result": {}}
+    if method == "tools/list":
+        return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": [{
+            "name": GITHUB_TOOL,
+            "description": "Read a bounded UTF-8 file from the fixed VAIXLNS-unified GitHub repository. No write operations.",
+            "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}
+        }]}}
+    if method == "tools/call":
+        execution_id = str(params.get("execution_id") or uuid.uuid4())
+        name = params.get("name")
+        args = params.get("arguments") or {}
+        grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
+        if name != GITHUB_TOOL or set(args) != {"path"} or not grant_valid(grant, execution_id, f"tool:{GITHUB_TOOL}"):
+            record(execution_id, "mcp_decision", "DENY", {"tool": str(name)[:80]})
+            return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "TOOL_NOT_ADMITTED"}]}}
+        record(execution_id, "mcp_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": grant["expires_at"]})
+        try:
+            result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
+            record(execution_id, "mcp_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": result["path"], "result_sha256": result["content_sha256"]})
+            return {"jsonrpc": "2.0", "id": request_id, "result": {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}], "isError": False}}
+        except Exception as exc:
+            record(execution_id, "mcp_result", "FAILED", {"tool": GITHUB_TOOL, "reason": type(exc).__name__})
+            return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "GITHUB_READ_FAILED"}]}}
+    return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32601, "message": "METHOD_NOT_FOUND"}}
