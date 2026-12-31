@@ -47,3 +47,27 @@ def test_api_token_guard(monkeypatch, tmp_path):
             "payload": {},
         },
     ).status_code == 201
+
+
+
+def test_durable_agent_task_api(tmp_path, monkeypatch):
+    import time
+    monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
+    client = TestClient(create_app(tmp_path / "events.db", workspace_root=tmp_path))
+    response = client.post("/workspace/tasks", json={
+        "agent_id": "source_curator",
+        "task": "inspect available indexed sources",
+    })
+    assert response.status_code == 202
+    task_id = response.json()["task"]["id"]
+    deadline = time.time() + 3
+    status = "queued"
+    while time.time() < deadline:
+        status = client.get(f"/workspace/tasks/{task_id}").json()["task"]["status"]
+        if status == "succeeded":
+            break
+        time.sleep(0.02)
+    assert status == "succeeded"
+    runtime = client.get("/workspace/runtime").json()
+    assert runtime["handler_mode"] == "bounded_local_workspace_analysis"
+    assert runtime["paid_calls_enabled"] is False
