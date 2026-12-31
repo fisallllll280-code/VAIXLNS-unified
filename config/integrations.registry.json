@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "registry_id": "VAIXLNS-INTEGRATIONS-001",
+  "registry_state": "experimental",
+  "default_policy": "deny",
+  "promotion_policy": "explicit_authority_and_independent_evidence",
+  "providers": [
+    {
+      "schema_version": "1.0",
+      "provider_id": "github",
+      "display_name": "GitHub",
+      "category": "source_control",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Repository operations are available through the connected integration in this session; a VAIXLNS runtime adapter is not proven."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "supabase",
+      "display_name": "Supabase",
+      "category": "database",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Project/account linkage and runtime verification pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "vercel",
+      "display_name": "Vercel",
+      "category": "deployment",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Project linkage and deployment verification pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "floot",
+      "display_name": "Floot",
+      "category": "automation",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "App-building workflow candidate; project/runtime linkage pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "firecrawl",
+      "display_name": "Firecrawl",
+      "category": "research",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Research retrieval candidate; lineage and bounded retrieval required."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "notion",
+      "display_name": "Notion",
+      "category": "knowledge",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Workspace authorization and synchronization tests pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "product-hunt",
+      "display_name": "Product Hunt",
+      "category": "research",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Discovery source; product listings are not connectivity evidence."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "best-buy",
+      "display_name": "Best Buy",
+      "category": "commerce",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "mcp",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Commerce discovery candidate; purchasing actions separately gated."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "openai-models",
+      "display_name": "OpenAI and model providers",
+      "category": "model_provider",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "https_api",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Model routing candidate; auth availability and provider-specific tests pending."
+    },
+    {
+      "schema_version": "1.0",
+      "provider_id": "operating-systems",
+      "display_name": "Operating system runtimes",
+      "category": "operating_system",
+      "lifecycle_state": "DISCOVERED",
+      "adapter": {
+        "kind": "native",
+        "implementation_state": "not_started",
+        "contract_version": "1.0",
+        "runtime_targets": []
+      },
+      "capabilities": [],
+      "identity": {
+        "auth_mode": "unknown",
+        "scopes": []
+      },
+      "evidence": {
+        "discovery_source": "VAIXLNS integration planning inventory",
+        "verified": false,
+        "references": []
+      },
+      "notes": "Cross-platform adapters are not evidenced; target OS matrix must be tested."
+    }
+  ]
+}
