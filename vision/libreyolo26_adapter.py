@@ -82,7 +82,6 @@ class LibreYOLO26Adapter:
         model = self._factory()(str(checkpoint))
         result = model(str(image), save=False)
         suffix = model_id.removeprefix("LibreYOLO26")
-        task = next(name for name, marker in TASK_SUFFIXES.items() if marker == suffix[len(suffix.rstrip("nslx")):] if False) if False else None
         size = next((item for item in SIZES if suffix.startswith(item)), None)
         if size is None:
             raise ValueError("VISION_MODEL_ID_INVALID")
