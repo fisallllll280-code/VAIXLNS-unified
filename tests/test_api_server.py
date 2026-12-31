@@ -4,70 +4,72 @@ from api.server import create_app
 
 
 def test_health_and_events_are_durable(tmp_path):
-    client = TestClient(create_app(tmp_path / "events.db"))
-    assert client.get("/health").status_code == 200
-    event = {
-        "event_id": "api-1",
-        "event_type": "TEST",
-        "aggregate_id": "agg-1",
-        "actor_id": "tester",
-        "capability": "test",
-        "payload": {"value": 42},
-    }
-    response = client.post("/events", json=event)
-    assert response.status_code == 201
-    listed = client.get("/events").json()
-    assert listed["integrity"] is True
-    assert listed["events"][0]["event_id"] == "api-1"
+    with TestClient(create_app(tmp_path / "events.db")) as client:
+        assert client.get("/health").status_code == 200
+        event = {
+            "event_id": "api-1",
+            "event_type": "TEST",
+            "aggregate_id": "agg-1",
+            "actor_id": "tester",
+            "capability": "test",
+            "payload": {"value": 42},
+        }
+        response = client.post("/events", json=event)
+        assert response.status_code == 201
+        listed = client.get("/events").json()
+        assert listed["integrity"] is True
+        assert listed["events"][0]["event_id"] == "api-1"
 
 
 def test_api_token_guard(monkeypatch, tmp_path):
     monkeypatch.setenv("VAIXLNS_API_TOKEN", "unit-secret")
     from importlib import import_module
     module = import_module("api.server")
-    client = TestClient(module.create_app(tmp_path / "secure.db"))
-    assert client.post(
-        "/events",
-        json={
-            "event_id": "secure-1",
-            "event_type": "TEST",
-            "aggregate_id": "agg",
-            "actor_id": "tester",
-            "payload": {},
-        },
-    ).status_code == 401
-    assert client.post(
-        "/events",
-        headers={"Authorization": "Bearer unit-secret"},
-        json={
-            "event_id": "secure-1",
-            "event_type": "TEST",
-            "aggregate_id": "agg",
-            "actor_id": "tester",
-            "payload": {},
-        },
-    ).status_code == 201
-
+    with TestClient(module.create_app(tmp_path / "secure.db")) as client:
+        assert client.post(
+            "/events",
+            json={
+                "event_id": "secure-1",
+                "event_type": "TEST",
+                "aggregate_id": "agg",
+                "actor_id": "tester",
+                "payload": {},
+            },
+        ).status_code == 401
+        assert client.post(
+            "/events",
+            headers={"Authorization": "Bearer unit-secret"},
+            json={
+                "event_id": "secure-1",
+                "event_type": "TEST",
+                "aggregate_id": "agg",
+                "actor_id": "tester",
+                "payload": {},
+            },
+        ).status_code == 201
 
 
 def test_durable_agent_task_api(tmp_path, monkeypatch):
     import time
     monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
-    client = TestClient(create_app(tmp_path / "events.db", workspace_root=tmp_path))
-    response = client.post("/workspace/tasks", json={
-        "agent_id": "source_curator",
-        "task": "inspect available indexed sources",
-    })
-    assert response.status_code == 202
-    task_id = response.json()["task"]["id"]
-    deadline = time.time() + 3
-    status = "queued"
-    while time.time() < deadline:
-        status = client.get(f"/workspace/tasks/{task_id}").json()["task"]["status"]
-        if status == "succeeded":
-            break
-        time.sleep(0.02)
-    assert status == "succeeded"
-    runtime = client.get("/workspace/runtime").json()
-    assert runtime["handler_mode"] == "bounded_local_workspace_analysis"
-    assert runtime["paid_calls_enabled"] is False
+    with TestClient(create_app(tmp_path / "events.db", workspace_root=tmp_path)) as client:
+        agents = client.get("/workspace/agents").json()["agents"]
+        assert any(agent["id"] == "source_curator" for agent in agents)
+        response = client.post("/workspace/tasks", json={
+            "agent_id": "source_curator",
+            "task": "inspect available indexed sources",
+        })
+        assert response.status_code == 202
+        task_id = response.json()["task"]["id"]
+        deadline = time.time() + 3
+        status = "queued"
+        while time.time() < deadline:
+            status = client.get(f"/workspace/tasks/{task_id}").json()["task"]["status"]
+            if status == "succeeded":
+                break
+            time.sleep(0.02)
+        assert status == "succeeded"
+        runtime = client.get("/workspace/runtime").json()
+        assert runtime["handler_mode"] == "bounded_local_workspace_analysis"
+        assert runtime["paid_calls_enabled"] is False
+        assert runtime["supervisor_running"] is True
