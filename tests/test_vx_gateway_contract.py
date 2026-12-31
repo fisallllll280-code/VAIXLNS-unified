@@ -86,6 +86,30 @@ class GatewayContractTests(unittest.TestCase):
         self.assertFalse(reopened.verify_integrity())
         reopened.close()
 
+    def test_openai_generation_parameters_are_mapped_and_bounded(self):
+        options = self.gateway.ollama_options({
+            "temperature": 9,
+            "top_p": -1,
+            "seed": 42,
+            "max_tokens": 9000,
+            "stop": ["END"]
+        })
+        self.assertEqual(options["temperature"], 2.0)
+        self.assertEqual(options["top_p"], 0.01)
+        self.assertEqual(options["seed"], 42)
+        self.assertEqual(options["num_predict"], 8192)
+        self.assertEqual(options["stop"], ["END"])
+
+    def test_unauthorized_chat_request_is_audited(self):
+        response = self.client.post("/v1/chat/completions", json={
+            "model":"tiny-test","messages":[{"role":"user","content":"no auth"}]
+        })
+        self.assertEqual(response.status_code, 401)
+        event_types = {event.event_type for event in self.gateway.ledger.events()}
+        self.assertIn("VX_GATEWAY_REQUEST", event_types)
+        self.assertIn("VX_GATEWAY_DECISION", event_types)
+        self.assertIn("VX_GATEWAY_RESULT", event_types)
+
     def test_cloud_fallback_is_disabled_without_policy_admission_and_consent(self):
         self.assertFalse(self.gateway.POLICY["cloud_fallback"]["enabled"])
         self.assertFalse(self.gateway.cloud_fallback_allowed({
