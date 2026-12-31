@@ -132,8 +132,9 @@ def github_read(path: str) -> dict[str, Any]:
     if data.get("type") != "file" or not data.get("content"):
         raise ValueError("GITHUB_FILE_NOT_TEXT")
     content = base64.b64decode(data["content"]).decode("utf-8")
-    if len(content.encode()) > MAX_TOOL_RESULT_BYTES:
-        content = content[:MAX_TOOL_RESULT_BYTES] + "\n[TRUNCATED]"
+    encoded_content = content.encode("utf-8")
+    if len(encoded_content) > MAX_TOOL_RESULT_BYTES:
+        content = encoded_content[:MAX_TOOL_RESULT_BYTES].decode("utf-8", errors="ignore") + "\n[TRUNCATED]"
     return {"path": path, "content": content, "sha": data.get("sha"), "content_sha256": hashlib.sha256(content.encode()).hexdigest()}
 
 def cloud_fallback_allowed(body: dict[str, Any]) -> bool:
@@ -371,25 +372,36 @@ async def models(authorization: str | None = Header(default=None)):
 
 @app.post("/v1/chat/completions")
 async def completions(request: Request, authorization: str | None = Header(default=None)):
+    execution_id = str(uuid.uuid4())
     if not auth_ok(authorization):
-        denied_id = str(uuid.uuid4())
-        record(denied_id, "request", "RECEIVED", {"route": "/v1/chat/completions"})
-        record(denied_id, "decision", "DENY", {"reason": "UNAUTHORIZED"})
-        record(denied_id, "result", "REJECTED", {"reason": "UNAUTHORIZED"})
+        record(execution_id, "request", "RECEIVED", {"route": "/v1/chat/completions"})
+        record(execution_id, "decision", "DENY", {"reason": "UNAUTHORIZED"})
+        record(execution_id, "result", "REJECTED", {"reason": "UNAUTHORIZED"})
         raise HTTPException(401, "UNAUTHORIZED")
     try:
         body = await request.json()
-        messages = body["messages"]
-        requested_model = body.get("model", MODEL)
-        if requested_model != MODEL or not policy_allows_model(MODEL):
-            raise HTTPException(403, "MODEL_NOT_ADMITTED")
-        if not isinstance(messages, list) or not messages:
-            raise HTTPException(400, "MESSAGES_REQUIRED")
-    except (KeyError, TypeError, ValueError):
+    except Exception:
+        record(execution_id, "request", "RECEIVED", {"route": "/v1/chat/completions", "body": "INVALID_JSON"})
+        record(execution_id, "decision", "DENY", {"reason": "INVALID_JSON"})
+        record(execution_id, "result", "REJECTED", {"reason": "INVALID_JSON"})
         raise HTTPException(400, "INVALID_REQUEST")
-    execution_id = str(uuid.uuid4())
+    if not isinstance(body, dict):
+        record(execution_id, "request", "RECEIVED", {"route": "/v1/chat/completions", "body": "INVALID_SHAPE"})
+        record(execution_id, "decision", "DENY", {"reason": "INVALID_SHAPE"})
+        record(execution_id, "result", "REJECTED", {"reason": "INVALID_SHAPE"})
+        raise HTTPException(400, "INVALID_REQUEST")
+    messages = body.get("messages")
+    requested_model = body.get("model", MODEL)
+    record(execution_id, "request", "RECEIVED", {"route": "/v1/chat/completions", "model": str(requested_model)[:120], "message_count": len(messages) if isinstance(messages, list) else 0, "input_sha256": digest(messages)})
+    if requested_model != MODEL or not policy_allows_model(MODEL):
+        record(execution_id, "decision", "DENY", {"reason": "MODEL_NOT_ADMITTED"})
+        record(execution_id, "result", "REJECTED", {"reason": "MODEL_NOT_ADMITTED"})
+        raise HTTPException(403, "MODEL_NOT_ADMITTED")
+    if not isinstance(messages, list) or not messages:
+        record(execution_id, "decision", "DENY", {"reason": "MESSAGES_REQUIRED"})
+        record(execution_id, "result", "REJECTED", {"reason": "MESSAGES_REQUIRED"})
+        raise HTTPException(400, "MESSAGES_REQUIRED")
     grant = scoped_grant(execution_id, "model:ollama")
-    record(execution_id, "request", "RECEIVED", {"model": MODEL, "message_count": len(messages), "input_sha256": digest(messages)})
     if not grant_valid(grant, execution_id, "model:ollama"):
         record(execution_id, "decision", "DENY", {"reason": "MODEL_SCOPE_INVALID"})
         raise HTTPException(403, "MODEL_SCOPE_INVALID")
