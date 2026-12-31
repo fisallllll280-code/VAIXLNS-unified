@@ -46,6 +46,8 @@ class OpenWebUIContractTests(unittest.TestCase):
         self.assertFalse(security["code_interpreter_enabled"])
         self.assertIn('ENABLE_PLUGINS: "true"', self.compose)
         self.assertIn('ENABLE_TOOL_SERVERS: "true"', self.compose)
+        self.assertIn('AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER: "20"', self.compose)
+        self.assertIn('MCP_INITIALIZE_TIMEOUT: "10"', self.compose)
         self.assertIn('ENABLE_TOOLS: "false"', self.compose)
         self.assertIn('ENABLE_FUNCTIONS: "false"', self.compose)
         self.assertIn('TOOL_SERVER_CONNECTIONS:', self.compose)
