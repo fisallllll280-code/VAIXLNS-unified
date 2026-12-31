@@ -13,6 +13,19 @@ on:
       - "tests/test_continuous_capacity_fabric_contract.py"
       - "tests/test_vx_gateway_contract.py"
       - ".github/workflows/open-webui-fabric-contracts.yml"
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "infra/open_webui/**"
+      - "infra/vx_gateway/**"
+      - "config/open_webui_local_ai_fabric.v1.json"
+      - "config/continuous_capacity_fabric.v1.json"
+      - "docs/OPEN_WEBUI_LOCAL_AI_FABRIC_V1.md"
+      - "docs/CONTINUOUS_CAPACITY_AND_TOOL_FABRIC_V1.md"
+      - "tests/test_open_webui_fabric_contract.py"
+      - "tests/test_continuous_capacity_fabric_contract.py"
+      - "tests/test_vx_gateway_contract.py"
+      - ".github/workflows/open-webui-fabric-contracts.yml"
 
 permissions:
   contents: read
