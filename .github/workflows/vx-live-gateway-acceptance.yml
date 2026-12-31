@@ -67,6 +67,7 @@ jobs:
           VX_FALLBACK_BASE_URL=
           VX_FALLBACK_MODEL=
           VX_FALLBACK_API_KEY=
+          VX_GITHUB_TOKEN=${{ github.token }}
           EOF
           chmod 600 infra/open_webui/.env
           echo "Resolved immutable runtime image digests and generated ephemeral secrets. Values are not printed."
