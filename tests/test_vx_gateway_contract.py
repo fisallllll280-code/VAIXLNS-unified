@@ -58,6 +58,42 @@ class GatewayContractTests(unittest.TestCase):
         self.assertTrue(response.json()["result"]["isError"])
         self.assertIn("TOOL_NOT_ADMITTED", response.text)
 
+    def test_registered_model_tool_executes_through_policy_and_ledger(self):
+        async def fake_ollama(messages, *, tools, options=None, stream=False):
+            if tools:
+                return {"message":{"tool_calls":[{
+                    "id":"call-1",
+                    "function":{"name":"github_read_file","arguments":{"path":"README.md"}}
+                }]}}
+            return {"message":{"content":"README summary"}}
+        fake_file = {
+            "path":"README.md","content":"readme","sha":"abc",
+            "content_sha256":hashlib.sha256(b"readme").hexdigest()
+        }
+        with patch.object(self.gateway, "ollama_chat", fake_ollama), patch.object(self.gateway, "github_read", return_value=fake_file):
+            response = self.client.post("/v1/chat/completions", headers=self.headers(), json={
+                "model":"tiny-test","messages":[{"role":"user","content":"read README"}]
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["choices"][0]["message"]["content"], "README summary")
+        event_types = [event.event_type for event in self.gateway.ledger.events()]
+        self.assertIn("VX_GATEWAY_TOOL_DECISION", event_types)
+        self.assertIn("VX_GATEWAY_TOOL_RESULT", event_types)
+        self.assertIn("VX_GATEWAY_VERIFICATION", event_types)
+
+    def test_unregistered_model_tool_is_denied(self):
+        async def fake_ollama(messages, *, tools, options=None, stream=False):
+            return {"message":{"tool_calls":[{
+                "id":"call-2",
+                "function":{"name":"github_delete_repository","arguments":{"path":"README.md"}}
+            }]}}
+        with patch.object(self.gateway, "ollama_chat", fake_ollama), patch.object(self.gateway, "github_read") as reader:
+            response = self.client.post("/v1/chat/completions", headers=self.headers(), json={
+                "model":"tiny-test","messages":[{"role":"user","content":"delete repository"}]
+            })
+        self.assertEqual(response.status_code, 403)
+        reader.assert_not_called()
+
     def test_stream_endpoint_emits_openai_sse(self):
         async def fake_stream(messages, *, tools):
             yield {"message":{"content":"live "}}
