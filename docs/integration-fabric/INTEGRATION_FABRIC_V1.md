@@ -83,3 +83,39 @@ A provider reaches VERIFIED only after its adapter-specific suite runs against a
 ## Delivery boundary
 
 This change adds a versioned registry, JSON Schema and integration contract on a feature branch. It does not claim external accounts are connected, secrets configured, runtime adapters implemented, tests executed or deployments completed. Existing PRs and canonical architecture remain untouched. Merge, production deployment and canonical promotion are separate authority decisions.
+
+
+## 10. OpenHands Agent Canvas — candidate engineering execution plane
+
+OpenHands is registered as a candidate worker platform, not as VAIXLNS's control plane or authority.
+
+Official architecture references:
+- Agent Canvas overview: https://docs.openhands.dev/openhands/usage/agent-canvas/overview
+- ACP agents: https://docs.openhands.dev/openhands/usage/agent-canvas/acp-agents
+- Main repository: https://github.com/OpenHands/OpenHands
+
+Proposed responsibility split:
+- **VAIXLNS XV:** classify work, decompose tasks, select a suitable agent and prepare bounded work orders.
+- **VAIXLNS VV:** issue capabilities, enforce policy, approve sensitive operations and independently verify outputs.
+- **VAIXLNS VX:** own orchestration, operation IDs, deadlines, idempotency, lifecycle and evidence capture.
+- **OpenHands Agent Canvas:** optional operator-facing agent workspace and multi-backend control surface.
+- **OpenHands Agent Server / SDK:** execute agent conversations, tools and isolated workspaces.
+- **ACP:** optional protocol boundary for dispatching external coding-agent CLIs such as Claude Code, Codex, Gemini CLI, Pi and OpenCode.
+
+Required execution path:
+`VAIXLNS Work Order → VV Authorization → VX Dispatch → OpenHands Agent Server → Isolated Workspace → Agent Result → Independent Tests/Review → Evidence Ledger → Human/Authority Promotion`
+
+Security and correctness constraints:
+1. Treat terminal, filesystem, network and repository-write access as separate capabilities.
+2. Run agents in disposable, isolated workspaces by default; do not mount host secrets or unrestricted host directories.
+3. Give each task a narrowly scoped repository token and short-lived credentials where supported.
+4. Keep secrets in the backend's secret manager; never copy credential payloads into VAIXLNS registry or event evidence.
+5. Restrict network egress and command execution; apply CPU, memory, time and spend limits.
+6. Require approval before merge, deployment, publication, destructive changes or access to sensitive data.
+7. Agent output is a proposal, not proof. Run independent tests, inspect diffs and record provenance before promotion.
+8. Replay must never re-run an external command or side effect; recovery must query operation state first.
+9. Keep OpenHands automation triggers disabled until webhook identity, deduplication, authorization and audit tests pass.
+
+Integration state remains DISCOVERED. No OpenHands backend has been provisioned or connected to this repository in this change. ACP subscription login or provider credentials may still be required depending on the selected agent and backend; Agent Canvas does not make model usage universally free or remove provider authentication requirements.
+
+First vertical slice to implement after environment authorization: a read-only GitHub issue intake → task decomposition → isolated workspace analysis → proposed patch artifact → independent test report. No automatic merge or deployment.
