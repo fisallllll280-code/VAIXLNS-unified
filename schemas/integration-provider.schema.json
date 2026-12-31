@@ -37,7 +37,8 @@
         "commerce",
         "model_provider",
         "operating_system",
-        "other"
+        "other",
+        "agent_runtime"
       ]
     },
     "lifecycle_state": {
