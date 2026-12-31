@@ -372,17 +372,21 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="VAIXLNS VX Gateway", version="0.1.0", lifespan=lifespan)
 
 async def invoke_mcp_tool(execution_id: str, arguments: dict[str, Any]) -> dict[str, Any]:
-    """Invoke the registered MCP tool through the gateway's Streamable HTTP JSON-RPC endpoint."""
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://vx-gateway",
-                                 timeout=TOOL_TIMEOUT + 2, trust_env=False) as client:
-        response = await client.post("/mcp",
-            headers={"Authorization": "Bearer " + API_KEY},
-            json={"jsonrpc": "2.0", "id": execution_id, "method": "tools/call",
-                  "params": {"name": GITHUB_TOOL, "arguments": arguments,
-                             "execution_id": execution_id}})
-        response.raise_for_status()
-        envelope = response.json()
+    """Invoke the registered MCP tool through Streamable HTTP JSON-RPC."""
+    payload = {"jsonrpc": "2.0", "id": execution_id, "method": "tools/call",
+               "params": {"name": GITHUB_TOOL, "arguments": arguments,
+                          "execution_id": execution_id}}
+    headers = {"Authorization": "Bearer " + API_KEY}
+    if os.getenv("VX_MCP_INTERNAL_TRANSPORT", "asgi").lower() == "http":
+        async with httpx.AsyncClient(timeout=TOOL_TIMEOUT + 2, trust_env=False) as client:
+            response = await client.post("http://127.0.0.1:8000/mcp", headers=headers, json=payload)
+    else:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://vx-gateway",
+                                     timeout=TOOL_TIMEOUT + 2, trust_env=False) as client:
+            response = await client.post("/mcp", headers=headers, json=payload)
+    response.raise_for_status()
+    envelope = response.json()
     result = envelope.get("result") or {}
     if envelope.get("error") or result.get("isError"):
         raise RuntimeError("MCP_TOOL_EXECUTION_FAILED")
