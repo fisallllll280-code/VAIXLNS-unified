@@ -173,3 +173,12 @@ def test_skill_drafts_are_included_in_note_graph(tmp_path):
     })
     index = gateway.vault.build_index()
     assert result["path"] in index.notes
+
+
+def test_mcp_server_factory_registers_local_server(tmp_path):
+    pytest.importorskip("mcp")
+    from integrations.knowledge_vault.mcp_server import create_server
+
+    server = create_server(tmp_path / "mcp-vault")
+    assert server is not None
+    assert (tmp_path / "mcp-vault" / "notes" / "VAIXLNS_HOME.md").exists()
