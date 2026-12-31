@@ -232,7 +232,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
     try:
         async with asyncio.timeout(TIMEOUT):
           async with semaphore:
-            tool_calls: list[dict[str, Any]] =
+            tool_calls: list[dict[str, Any]] = []
             try:
                 async for item in ollama_stream(messages, tools=True):
                     message = item.get("message") or {}
