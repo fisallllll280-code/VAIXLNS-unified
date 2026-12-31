@@ -70,14 +70,14 @@ def test_editor_blocks_traversal_symlinks_and_private_keys(tmp_path):
     outside.mkdir()
     (outside / "secret.py").write_text("secret", encoding="utf-8")
     (root / "linked").symlink_to(outside, target_is_directory=True)
-    (root / "key.pem").write_text("-----BEGIN PRIVATE KEY-----\nnope\n", encoding="utf-8")
+    (root / "private-key.txt").write_text("-----BEGIN PRIVATE KEY-----\nnope\n", encoding="utf-8")
     editor = WorkspaceEditor(tmp_path / "editor.db", root)
 
     for path in ("../outside/secret.py", "/etc/passwd", "linked/secret.py"):
         with pytest.raises(EditorError):
             editor.read_file(path)
     with pytest.raises(EditorError, match="PRIVATE_KEY_CONTENT_BLOCKED"):
-        editor.read_file("key.pem")
+        editor.read_file("private-key.txt")
 
 
 def test_editor_can_create_a_new_nested_text_file_from_a_draft(tmp_path):
