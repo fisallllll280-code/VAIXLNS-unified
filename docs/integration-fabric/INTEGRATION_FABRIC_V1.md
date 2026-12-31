@@ -119,3 +119,40 @@ Security and correctness constraints:
 Integration state remains DISCOVERED. No OpenHands backend has been provisioned or connected to this repository in this change. ACP subscription login or provider credentials may still be required depending on the selected agent and backend; Agent Canvas does not make model usage universally free or remove provider authentication requirements.
 
 First vertical slice to implement after environment authorization: a read-only GitHub issue intake → task decomposition → isolated workspace analysis → proposed patch artifact → independent test report. No automatic merge or deployment.
+
+
+## 10. OpenHands / Agent Canvas integration assessment
+
+OpenHands is a candidate **coding-agent execution plane**, not the VAIXLNS control plane.
+
+### Responsibility boundary
+
+- VAIXLNS XV: discover, decompose, plan and assign engineering tasks.
+- VAIXLNS VV: authorize each capability, scope, workspace and side effect.
+- VAIXLNS VX: dispatch approved work to an OpenHands Agent Server adapter.
+- OpenHands Agent Canvas: operator-facing control center for agent sessions and backends.
+- OpenHands Agent Server / SDK: execute coding-agent sessions and expose the agent API.
+- ACP: interoperability boundary for external coding CLIs; it does not unify their model accounts or remove their separate authentication requirements.
+- VAIXLNS Evidence Ledger: retain task envelope, agent/backend identity, workspace snapshot, event stream, patch hash, test output, review result and final disposition.
+
+### Proposed execution path
+
+`GitHub Issue / VAIXLNS Task → XV Decomposition → VV Capability Gate → Isolated Workspace → OpenHands Agent Server → OpenHands or ACP Agent → Patch + Test Evidence → Independent VV Review → Human Approval → Merge/Deploy Gate`
+
+The agent must not merge, deploy, publish, access unrelated repositories, or modify secrets by default. Each task receives a bounded workspace, scoped credentials, network policy, resource/time limits and explicit allowed paths. Treat generated code, terminal output and web content as untrusted input. Never mount the host home directory or production credentials into an agent workspace by default.
+
+### Supported ACP agent options documented by OpenHands
+
+Claude Code, Codex, Gemini CLI, Pi and OpenCode are documented ACP options. Availability differs by backend; Pi and OpenCode are documented for local/self-hosted backends, while OpenHands Cloud lists a narrower set. Each external CLI manages its own model/tool/authentication configuration. Subscription login or provider credentials may be required; this is not a universal keyless model gateway.
+
+### Fit and limits
+
+**Good fit:** codebase exploration, issue triage, isolated implementation, test/fix loops, documentation updates, and parallel independent tasks.
+
+**Not delegated:** policy authority, canonical promotion, proof acceptance, production deployment approval, or unrestricted repository administration.
+
+**Language boundary:** OpenHands includes Python SDK/server components and a TypeScript client/API surface. VAIXLNS can integrate through its REST boundary or a TypeScript adapter; this does not make Python the native language of VAIXLNS.
+
+### Evidence status
+
+DISCOVERED only. Official product documentation establishes the described architecture and supported ACP choices, but no OpenHands server has been installed, connected, authenticated, run or security-tested in the VAIXLNS environment. Before OPERATIONAL status, require a sandboxed pilot, API contract tests, credential-isolation tests, network/host isolation checks, event capture, reproducible patch/test evidence and independent review.
