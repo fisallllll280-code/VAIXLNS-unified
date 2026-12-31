@@ -91,3 +91,21 @@ def test_integrations_status_is_fail_closed_and_never_exposes_secrets(tmp_path, 
         assert all(item["state"] == "disabled" for item in data["connectors"])
         assert all(item["state"] == "not_connected" for item in data["providers"])
         assert "do-not-return-this" not in response.text
+
+
+def test_protected_mutations_fail_closed_without_api_token(tmp_path, monkeypatch):
+    monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
+    with TestClient(create_app(tmp_path / "no-token.db")) as client:
+        assert client.get("/health").status_code == 200
+        cases = [
+            ("/events", {"event_id":"no-token-1","event_type":"TEST","aggregate_id":"agg","actor_id":"tester","payload":{}}),
+            ("/snapshots", {"snapshot_id":"snapshot-no-token","state":{},"lineage":[]}),
+            ("/workspace/sessions", {"title":"no-token session"}),
+            ("/workspace/tasks", {"agent_id":"source_curator","task":"blocked"}),
+            ("/ai/providers/local/probe", {}),
+            ("/ai/infer", {"prompt":"blocked"}),
+        ]
+        for path, payload in cases:
+            response = client.post(path, json=payload)
+            assert response.status_code == 503, (path, response.status_code, response.text)
+            assert response.json()["detail"] == "AUTHENTICATION_NOT_CONFIGURED"
