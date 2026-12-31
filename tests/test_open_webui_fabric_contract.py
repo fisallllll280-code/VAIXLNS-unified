@@ -17,7 +17,7 @@ class OpenWebUIContractTests(unittest.TestCase):
         self.env_example = ENV_EXAMPLE.read_text(encoding="utf-8")
 
     def test_contract_is_sandbox_only_and_not_canonical(self):
-        self.assertEqual(self.contract["status"], "SANDBOX_FOUNDATION_NOT_GOVERNED_RUNTIME")
+        self.assertEqual(self.contract["status"], "SANDBOX_GATEWAY_IMPLEMENTED_RUNTIME_NOT_VERIFIED")
         self.assertEqual(self.contract["governance"]["default_admission"], "sandbox_only")
         self.assertEqual(
             self.contract["governance"]["canonical_promotion"],
@@ -63,10 +63,10 @@ class OpenWebUIContractTests(unittest.TestCase):
 
     def test_direct_ollama_path_is_explicitly_not_governed(self):
         governance = self.contract["governance"]
-        self.assertTrue(governance["direct_ollama_calls_bypass_vx_audit_gateway"])
+        self.assertFalse(governance["direct_ollama_calls_bypass_vx_audit_gateway"])
         self.assertEqual(
             governance["production_enablement"],
-            "blocked_until_vx_openai_compatible_gateway_and_audit_path_are_verified",
+            "blocked_until_live_gateway_ollama_mcp_and_audit_acceptance_pass",
         )
 
 
