@@ -262,8 +262,8 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
         payload = {"id": response_id, "object": "chat.completion.chunk", "created": created,
                    "model": served_model, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
         return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
-    yield event({"role": "assistant"})
     try:
+        yield event({"role": "assistant"})
         async with asyncio.timeout(TIMEOUT):
           async with semaphore:
             tool_calls: list[dict[str, Any]] = []
@@ -323,8 +323,11 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
         yield "data: " + json.dumps(error) + "\n\n"
         yield "data: [DONE]\n\n"
     finally:
-        admission_queue.get_nowait()
-        admission_queue.task_done()
+        try:
+            admission_queue.get_nowait()
+            admission_queue.task_done()
+        except asyncio.QueueEmpty:
+            pass
 
 async def ollama_chat(messages: list[dict[str, Any]], *, tools: bool, options: dict[str, Any] | None = None, stream: bool = False) -> dict[str, Any]:
     global failure_count, circuit_open_until
