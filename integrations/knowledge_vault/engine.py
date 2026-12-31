@@ -164,6 +164,25 @@ class KnowledgeVault:
             previous = event.event_hash
         return True
 
+    def verify_current_notes(self) -> bool:
+        """Verify each note matches its latest recorded write event."""
+        latest: dict[str, str] = {}
+        for event in self.events():
+            if event.operation == "write":
+                latest[event.path] = event.content_sha256
+        for relative_path, expected_hash in latest.items():
+            try:
+                rel = self._normalise_relative(relative_path)
+                target = self._resolve(rel)
+                if not target.is_file() or target.stat().st_size > self.config.max_file_bytes:
+                    return False
+                actual_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+            except (OSError, VaultError):
+                return False
+            if actual_hash != expected_hash:
+                return False
+        return True
+
     def read_note(self, relative_path: str) -> str:
         rel = self._normalise_relative(relative_path)
         if not self._allowed(rel, self.config.read_paths):
