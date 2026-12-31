@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from infra.durable_store import DurableEventStore
 from infra.vlns_server_client import ServerConfig, VLNSServerClient
 from workspace.fabric import WorkspaceFabric
+from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -71,10 +72,24 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     workspace_db = Path(os.getenv("VAIXLNS_WORKSPACE_DB_PATH", str(default_workspace_db)))
     workspace = WorkspaceFabric(workspace_db, root)
     app.state.workspace_fabric = workspace
+    queue_path = Path(os.getenv("VAIXLNS_AGENT_QUEUE_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".agent-jobs.db"))))
+    agent_queue = DurableAgentQueue(queue_path)
+    supervisor = AgentSupervisor(agent_queue, workspace.run_agent, poll_seconds=float(os.getenv("VAIXLNS_AGENT_POLL_SECONDS", "1")))
+    app.state.agent_queue = agent_queue
+    app.state.agent_supervisor = supervisor
 
     def require_auth(authorization: str | None) -> None:
         if not _authorized(authorization):
             raise HTTPException(status_code=401, detail="AUTHORIZATION_REQUIRED")
+
+    @app.on_event("startup")
+    def _startup_agent_supervisor() -> None:
+        if os.getenv("VAIXLNS_AGENT_RUNTIME_ENABLED", "true").lower() in {"1", "true", "yes", "on"}:
+            supervisor.start()
+
+    @app.on_event("shutdown")
+    def _stop_agent_supervisor() -> None:
+        supervisor.stop()
 
     @app.on_event("shutdown")
     def _shutdown() -> None:
@@ -260,6 +275,47 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             raise HTTPException(status_code=status_code, detail=code) from None
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/workspace/tasks")
+    def workspace_tasks(limit: int = 50, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"tasks": agent_queue.list(limit=limit)}
+
+    @app.post("/workspace/tasks", status_code=202)
+    def workspace_enqueue_task(request: WorkspaceAgentRunRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        if request.agent_id not in {a["id"] for a in workspace.list_agents()}:
+            raise HTTPException(status_code=404, detail="AGENT_NOT_FOUND")
+        if request.session_id and workspace.session_detail(request.session_id) is None:
+            raise HTTPException(status_code=404, detail="SESSION_NOT_FOUND")
+        try:
+            return {"task": agent_queue.enqueue(request.agent_id, request.task, request.session_id)}
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/workspace/tasks/{task_id}")
+    def workspace_task_detail(task_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        job = agent_queue.get(task_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="TASK_NOT_FOUND")
+        return {"task": job}
+
+    @app.get("/workspace/runtime")
+    def workspace_runtime_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        jobs = agent_queue.list(limit=200)
+        return {
+            "supervisor_running": supervisor.running,
+            "processed": supervisor.processed,
+            "last_error": supervisor.last_error,
+            "queue": {state: sum(1 for job in jobs if job["status"] == state) for state in ("queued", "running", "succeeded", "failed")},
+            "handler_mode": "bounded_local_workspace_analysis",
+            "paid_calls_enabled": False,
+        }
 
     return app
 
