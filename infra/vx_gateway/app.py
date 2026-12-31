@@ -101,10 +101,14 @@ def grant_valid(grant: dict[str, Any], execution_id: str, capability: str) -> bo
     signature = grant.get("signature", "")
     admitted = (policy_allows_model(MODEL) if capability == "model:ollama"
                 else policy_allows_tool(GITHUB_TOOL) if capability == f"tool:{GITHUB_TOOL}" else False)
+    try:
+        expires_at = int(grant.get("expires_at", 0))
+    except (TypeError, ValueError):
+        return False
     return bool(admitted and secrets.compare_digest(str(signature), expected)
                 and grant.get("execution_id") == execution_id
                 and grant.get("capability") == capability
-                and int(grant.get("expires_at", 0)) > int(time.time()))
+                and expires_at > int(time.time()))
 
 def github_read(path: str) -> dict[str, Any]:
     if not policy_allows_tool(GITHUB_TOOL):
@@ -127,13 +131,17 @@ def github_read(path: str) -> dict[str, Any]:
 def cloud_fallback_allowed(body: dict[str, Any]) -> bool:
     cfg = POLICY.get("cloud_fallback", {})
     base = os.getenv("VX_FALLBACK_BASE_URL", "").rstrip("/")
+    parsed = urllib.parse.urlparse(base)
+    model_source = cfg.get("model_id_source", "VX_FALLBACK_MODEL")
     return bool(cfg.get("enabled") is True
                 and cfg.get("requires_explicit_request_consent") is True
                 and body.get("cloud_fallback_consent") is True
                 and body.get("data_classification") == "public"
-                and base.startswith("https://")
+                and parsed.scheme == "https" and parsed.hostname
+                and not parsed.username and not parsed.password
+                and not parsed.query and not parsed.fragment
                 and os.getenv("VX_FALLBACK_API_KEY")
-                and os.getenv("VX_FALLBACK_MODEL"))
+                and os.getenv(model_source))
 
 async def cloud_chat(messages: list[dict[str, Any]]) -> dict[str, Any]:
     if not os.getenv("VX_FALLBACK_API_KEY") or not os.getenv("VX_FALLBACK_MODEL"):
@@ -222,8 +230,9 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
         return "data: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
     yield event({"role": "assistant"})
     try:
-        async with semaphore:
-            tool_calls: list[dict[str, Any]] = []
+        async with asyncio.timeout(TIMEOUT):
+          async with semaphore:
+            tool_calls: list[dict[str, Any]] =
             try:
                 async for item in ollama_stream(messages, tools=True):
                     message = item.get("message") or {}
@@ -444,33 +453,55 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
         rpc = await request.json()
     except Exception:
         raise HTTPException(400, "INVALID_JSON_RPC")
+    if not isinstance(rpc, dict):
+        raise HTTPException(400, "INVALID_JSON_RPC")
     method = rpc.get("method")
     request_id = rpc.get("id")
     params = rpc.get("params") or {}
+    if not isinstance(params, dict):
+        raise HTTPException(400, "INVALID_JSON_RPC_PARAMS")
+    supplied_execution_id = params.get("execution_id")
+    try:
+        mcp_execution_id = str(uuid.UUID(str(supplied_execution_id))) if supplied_execution_id else str(uuid.uuid4())
+    except (ValueError, TypeError, AttributeError):
+        mcp_execution_id = str(uuid.uuid4())
+    record(mcp_execution_id, "mcp_request", "RECEIVED", {"method": str(method)[:80], "rpc_id_hash": digest(request_id)})
     if method == "notifications/initialized":
         from fastapi import Response
         return Response(status_code=202)
     if method == "initialize":
+        record(mcp_execution_id, "mcp_decision", "ALLOW", {"method": "initialize"})
+        record(mcp_execution_id, "mcp_result", "SUCCESS", {"method": "initialize"})
         return {"jsonrpc": "2.0", "id": request_id, "result": {
             "protocolVersion": params.get("protocolVersion", "2025-03-26"),
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": {"name": "vaixlns-github-readonly", "version": "0.1.0"}
         }}
     if method == "ping":
+        record(mcp_execution_id, "mcp_decision", "ALLOW", {"method": "ping"})
+        record(mcp_execution_id, "mcp_result", "SUCCESS", {"method": "ping"})
         return {"jsonrpc": "2.0", "id": request_id, "result": {}}
     if method == "tools/list":
         if not policy_allows_tool(GITHUB_TOOL):
+            record(mcp_execution_id, "mcp_decision", "DENY", {"method": "tools/list"})
+            record(mcp_execution_id, "mcp_result", "DENIED", {"method": "tools/list"})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": []}}
+        record(mcp_execution_id, "mcp_decision", "ALLOW", {"method": "tools/list"})
+        record(mcp_execution_id, "mcp_result", "SUCCESS", {"method": "tools/list"})
         return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": [{
             "name": GITHUB_TOOL,
             "description": "Read a bounded UTF-8 file from the fixed VAIXLNS-unified GitHub repository. No write operations.",
             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}
         }]}}
     if method == "tools/call":
-        execution_id = str(params.get("execution_id") or uuid.uuid4())
+        supplied_execution_id = params.get("execution_id")
+        try:
+            execution_id = str(uuid.UUID(str(supplied_execution_id))) if supplied_execution_id else str(uuid.uuid4())
+        except (ValueError, TypeError, AttributeError):
+            execution_id = str(uuid.uuid4())
         name = params.get("name")
         args = params.get("arguments") or {}
-        if name != GITHUB_TOOL or set(args) != {"path"} or not policy_allows_tool(GITHUB_TOOL):
+        if name != GITHUB_TOOL or not isinstance(args, dict) or set(args) != {"path"} or not policy_allows_tool(GITHUB_TOOL):
             record(execution_id, "mcp_decision", "DENY", {"tool": str(name)[:80]})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "TOOL_NOT_ADMITTED"}]}}
         grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
@@ -485,4 +516,6 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
         except Exception as exc:
             record(execution_id, "mcp_result", "FAILED", {"tool": GITHUB_TOOL, "reason": type(exc).__name__})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "GITHUB_READ_FAILED"}]}}
+    record(mcp_execution_id, "mcp_decision", "DENY", {"method": str(method)[:80]})
+    record(mcp_execution_id, "mcp_result", "REJECTED", {"reason": "METHOD_NOT_FOUND"})
     return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32601, "message": "METHOD_NOT_FOUND"}}
