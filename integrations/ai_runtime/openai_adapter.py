@@ -19,12 +19,6 @@ class TokenProvider(Protocol):
     def get_access_token(self) -> str: ...
 
 
-class ResponsesClient(Protocol):
-    class responses(Protocol):
-        @staticmethod
-        def create(**kwargs: Any) -> Any: ...
-
-
 @dataclass(frozen=True)
 class OpenAITextResult:
     provider: str
