@@ -79,7 +79,13 @@ class GatewayContractTests(unittest.TestCase):
         event_types = [event.event_type for event in self.gateway.ledger.events()]
         self.assertIn("VX_GATEWAY_TOOL_DECISION", event_types)
         self.assertIn("VX_GATEWAY_TOOL_RESULT", event_types)
+        self.assertIn("VX_GATEWAY_MCP_REQUEST", event_types)
+        self.assertIn("VX_GATEWAY_MCP_DECISION", event_types)
+        self.assertIn("VX_GATEWAY_MCP_RESULT", event_types)
         self.assertIn("VX_GATEWAY_VERIFICATION", event_types)
+        tool_result = next(event for event in self.gateway.ledger.events() if event.event_type == "VX_GATEWAY_TOOL_RESULT")
+        mcp_result = next(event for event in self.gateway.ledger.events() if event.event_type == "VX_GATEWAY_MCP_RESULT" and event.payload.get("status") == "SUCCESS")
+        self.assertEqual(tool_result.aggregate_id, mcp_result.aggregate_id)
 
     def test_unregistered_model_tool_is_denied(self):
         async def fake_ollama(messages, *, tools, options=None, stream=False):
