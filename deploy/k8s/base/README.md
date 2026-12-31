@@ -4,7 +4,7 @@ This is a single-replica, persistent SQLite deployment baseline. It deliberately
 
 ## Prerequisites
 - A Kubernetes cluster and kubectl.
-- An image built and published from this repository to a registry accessible by the cluster.
+- An image built and published from this repository to a registry accessible by the cluster. Replace `REPLACE_WITH_RELEASE_TAG` in `deployment.yaml` with an existing release tag published by the OCI workflow.
 - A StorageClass that can provision a 10Gi ReadWriteOnce PVC.
 - A Kubernetes Secret named `vaixlns-runtime-secrets` containing key `api-token`.
 
