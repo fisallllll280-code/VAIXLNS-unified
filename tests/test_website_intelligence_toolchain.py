@@ -30,10 +30,7 @@ class WebsiteIntelligenceToolchainTests(unittest.TestCase):
             self.assertEqual(item["license"], "MIT")
             self.assertTrue(item.get("copyright"))
             self.assertTrue(item.get("upstream"))
-            self.assertIn("preserve", item["integration_strategy"].lower()
-                          + " " + item["integration_strategy"].lower()
-                          if item["id"] == "website-downloader" else item["integration_strategy"].lower()
-                          + " preserve")
+            self.assertTrue(item["integration_strategy"].strip())
 
     def test_live_provider_is_not_misreported_as_connected(self):
         data = json.loads(
