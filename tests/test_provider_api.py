@@ -15,7 +15,8 @@ def test_local_provider_status_is_explicitly_disabled_without_configuration(tmp_
         assert data["providers"][0]["state"]=="not_configured"
 
 def test_local_provider_probe_and_inference_fail_closed_when_not_configured(tmp_path, monkeypatch):
-    monkeypatch.delenv("VAIXLNS_API_TOKEN", raising=False)
+    monkeypatch.setenv("VAIXLNS_API_TOKEN", "provider-secret")
+    auth={"Authorization":"Bearer provider-secret"}
     monkeypatch.delenv("VAIXLNS_LOCAL_LLM_BASE_URL", raising=False)
     monkeypatch.delenv("VAIXLNS_LOCAL_LLM_MODEL", raising=False)
     with TestClient(create_app(tmp_path / "events.db")) as client:
