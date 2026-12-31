@@ -25,6 +25,14 @@ POLICY_PATH = Path(os.getenv("VX_GATEWAY_POLICY_PATH", str(Path(__file__).resolv
 POLICY = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
 TOOL_POLICY = next((x for x in POLICY.get("tools", []) if x.get("name") == GITHUB_TOOL), {})
 MODEL_POLICY = next((x for x in POLICY.get("models", []) if x.get("provider") == "ollama"), {})
+LIMITS = POLICY.get("limits", {})
+QUEUE_LIMIT = max(1, min(QUEUE_LIMIT, int(LIMITS.get("queue_capacity", 8))))
+TIMEOUT = max(1, min(TIMEOUT, int(LIMITS.get("request_timeout_seconds", 90))))
+RETRIES = max(0, min(RETRIES, int(LIMITS.get("max_retries", 1))))
+TOOL_TIMEOUT = max(1, int(LIMITS.get("tool_timeout_seconds", 15)))
+CIRCUIT_FAILURE_THRESHOLD = max(1, int(LIMITS.get("circuit_breaker_failure_threshold", 3)))
+CIRCUIT_COOLDOWN = max(1, int(LIMITS.get("circuit_breaker_cooldown_seconds", 20)))
+MAX_TOOL_RESULT_BYTES = max(1024, int(TOOL_POLICY.get("max_result_bytes", 12000)))
 
 def policy_allows_model(model: str) -> bool:
     env_name = MODEL_POLICY.get("id_source")
@@ -124,8 +132,8 @@ def github_read(path: str) -> dict[str, Any]:
     if data.get("type") != "file" or not data.get("content"):
         raise ValueError("GITHUB_FILE_NOT_TEXT")
     content = base64.b64decode(data["content"]).decode("utf-8")
-    if len(content.encode()) > 12000:
-        content = content[:12000] + "\n[TRUNCATED]"
+    if len(content.encode()) > MAX_TOOL_RESULT_BYTES:
+        content = content[:MAX_TOOL_RESULT_BYTES] + "\n[TRUNCATED]"
     return {"path": path, "content": content, "sha": data.get("sha"), "content_sha256": hashlib.sha256(content.encode()).hexdigest()}
 
 def cloud_fallback_allowed(body: dict[str, Any]) -> bool:
@@ -213,8 +221,8 @@ async def ollama_stream(messages: list[dict[str, Any]], *, tools: bool):
             if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in {408, 429} and exc.response.status_code < 500:
                 raise
             failure_count += 1
-            if failure_count >= 3:
-                circuit_open_until = time.monotonic() + 20
+            if failure_count >= CIRCUIT_FAILURE_THRESHOLD:
+                circuit_open_until = time.monotonic() + CIRCUIT_COOLDOWN
             if attempt >= RETRIES:
                 raise RuntimeError("OLLAMA_UNAVAILABLE") from exc
             await asyncio.sleep(0.25 * (2 ** attempt))
@@ -267,7 +275,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
                 if not isinstance(args, dict) or set(args) != {"path"}:
                     raise RuntimeError("TOOL_ARGUMENTS_INVALID")
                 record(execution_id, "tool_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": grant["expires_at"]})
-                result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
+                result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=TOOL_TIMEOUT)
                 record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": result["path"], "result_sha256": result["content_sha256"]})
                 tool_messages = list(messages)
                 tool_messages.append({"role": "assistant", "content": "", "tool_calls": [tool_calls[0]]})
