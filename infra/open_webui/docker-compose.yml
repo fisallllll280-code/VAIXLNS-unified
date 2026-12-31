@@ -30,6 +30,8 @@ services:
       VX_FALLBACK_API_KEY: ${VX_FALLBACK_API_KEY:-}
       VX_GITHUB_OWNER: fisallllll280-code
       VX_GITHUB_REPO: VAIXLNS-unified
+    ports:
+      - "127.0.0.1:${VX_GATEWAY_PORT:-8001}:8000"
     volumes:
       - vx_gateway_data:/data
     networks:
