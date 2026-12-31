@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from infra.durable_store import DurableEventStore
 from infra.vlns_server_client import ServerConfig, VLNSServerClient
 from workspace.fabric import WorkspaceFabric
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
+from integrations.connector_runtime.registry import ConnectorRegistry
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -170,6 +172,46 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             return HTMLResponse(dashboard_path.read_text(encoding="utf-8"))
         except OSError:
             raise HTTPException(status_code=404, detail="WORKSPACE_DASHBOARD_NOT_INSTALLED") from None
+
+    @app.get("/integrations/status")
+    def integrations_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        root_path = Path(__file__).resolve().parents[1]
+        connector_registry = ConnectorRegistry.from_file(root_path / "integrations" / "connector-registry.json")
+        connector_rows = []
+        for spec in connector_registry.list():
+            base_configured = bool(os.getenv(spec.base_url_env))
+            token_configured = bool(os.getenv(spec.auth_token_env)) if spec.auth_token_env else False
+            if not spec.enabled:
+                state = "disabled"
+            elif not base_configured:
+                state = "configuration_missing"
+            else:
+                state = "configured_not_probed"
+            connector_rows.append({
+                "id": spec.connector_id, "name": spec.display_name, "state": state,
+                "mode": spec.mode, "adapter": spec.adapter,
+                "base_url_configured": base_configured,
+                "auth_token_configured": token_configured,
+                "allowed_methods": list(spec.methods), "allowed_paths": list(spec.allowed_paths),
+            })
+        provider_path = root_path / "config" / "ai_provider_connectivity.v1.json"
+        provider_manifest = json.loads(provider_path.read_text(encoding="utf-8"))
+        providers = [{
+            "id": provider["id"], "name": provider["display_name"],
+            "state": "not_connected", "admission": provider.get("admission", "unknown"),
+            "auth_profiles": [{
+                "id": profile["id"], "mode": profile["mode"],
+                "status": profile["status"], "requires_admin_setup": profile["requires_admin_setup"],
+            } for profile in provider.get("auth_profiles", [])],
+        } for provider in provider_manifest.get("providers", [])]
+        return {
+            "connector_policy": {"default": "deny", "writes_enabled": False, "remote_probe_performed": False},
+            "connectors": connector_rows,
+            "providers": providers,
+            "provider_manifest_status": provider_manifest.get("status", "unknown"),
+        }
 
     @app.get("/workspace/overview")
     def workspace_overview(authorization: str | None = Header(default=None)) -> dict[str, Any]:
