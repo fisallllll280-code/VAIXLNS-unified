@@ -23,15 +23,16 @@
     "authentication_required": true,
     "public_signup": false,
     "default_new_user_role": "pending",
-    "plugins_enabled": true,
+    "plugins_enabled": false,
     "code_execution_enabled": false,
     "code_interpreter_enabled": false,
     "automatic_dependency_installation": false,
     "secrets_in_repository": false,
     "remote_access_requires_private_access_layer_and_tls": true,
-    "external_mcp_server_enabled": true,
+    "external_mcp_server_enabled": false,
     "workspace_python_tools_enabled": false,
-    "functions_enabled": false
+    "functions_enabled": false,
+    "gateway_mcp_endpoint_enabled": true
   },
   "governance": {
     "default_admission": "sandbox_only",
