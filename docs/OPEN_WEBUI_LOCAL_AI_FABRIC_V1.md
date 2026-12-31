@@ -1,72 +1,66 @@
 # VAIXLNS Local AI Fabric — Open WebUI Integration V1
 
 **Contract:** `VAIXLNS-LOCAL-AI-FABRIC-001`  
-**Status:** SANDBOX FOUNDATION — NOT PRODUCTION / NOT CANONICAL  
+**Status:** SANDBOX IMPLEMENTATION — LIVE HOST ACCEPTANCE PENDING — NOT CANONICAL  
 **Implementation branch:** `feat/open-webui-local-ai-fabric-v1`
 
 ## Purpose
 
-Admit Open WebUI as a replaceable, self-hosted user interface for local model workflows. Ollama serves local models. VAIXLNS remains the authority for policy, execution, evidence, and canonical promotion.
+Open WebUI is the local interface. VX Gateway is the only model ingress. The gateway enforces model/tool admission, forwards local inference to Ollama, exposes one read-only GitHub MCP tool, and writes request lifecycle evidence to a persistent hash-linked ledger.
 
-## Existing-repository fit
+## Runtime components
 
-This extends the existing AI connectivity contract, model capability registry, connector admission rules, and audit-ledger direction. It does not create another model registry or identity authority.
+- `infra/open_webui/docker-compose.yml`: Open WebUI, VX Gateway, and Ollama on a private Compose network; only loopback ports are published.
+- `infra/vx_gateway/app.py`: OpenAI-compatible `/v1/models`, `/v1/chat/completions`, upstream Ollama streaming, policy-bound grants, and Streamable HTTP MCP endpoint.
+- `config/vx_gateway_policy.v1.json`: default-deny model/tool policy; one Ollama model admitted by environment value; one GitHub read-only tool; cloud fallback disabled.
+- `infra/durable_store.py`: SQLite append-only hash-linked event store, verified on gateway startup.
+- `infra/open_webui/run-local.ps1`: Windows bootstrap, image digest pinning, model pull, and live acceptance tests.
+- `tests/test_vx_gateway_contract.py`: policy, grant, MCP deny, SSE, and ledger contract tests.
 
-## V1 deployment surface
+## Governed request path
 
-- `infra/open_webui/docker-compose.yml`: two-container sandbox, persistent named volumes, no published Ollama port, UI bound to loopback.
-- `infra/open_webui/.env.example`: placeholders only; the operator must supply verified image digests and a locally generated secret.
-- `config/open_webui_local_ai_fabric.v1.json`: machine-readable security and admission contract.
-- `tests/test_open_webui_fabric_contract.py`: static regression checks for security defaults.
+Open WebUI → VX Gateway authentication → default-deny policy → execution-bound short-lived grant → Ollama → approved GitHub read-only tool when requested → response verification → hash-linked audit events → response.
 
-## Important boundary — not yet a governed inference path
+The GitHub MCP endpoint is configured as an Open WebUI MCP connector. Workspace Python tools and Functions remain disabled; only external MCP tool servers are enabled. The GitHub connector is read-only and restricted to the configured repository.
 
-In this first foundation, Open WebUI talks directly to Ollama on the private Compose network. That means model requests do **not** yet pass through the VAIXLNS VX policy gate or immutable AI request ledger. Therefore:
+## Local bootstrap (Windows)
 
-- use synthetic or non-sensitive test data only;
-- do not connect company knowledge bases, private repositories, or production tools;
-- do not expose Ollama to the host/LAN;
-- keep the UI on loopback unless a separately reviewed private access layer and TLS are configured;
-- do not claim that a local model is governed by VAIXLNS merely because it is displayed in this UI.
+From PowerShell, run:
 
-The next integration gate is an OpenAI-compatible VAIXLNS gateway that authenticates the caller, checks model and tool capabilities, enforces policy, records request/response evidence with redaction, and only then forwards to Ollama. Once that path is tested, Open WebUI should point to the VAIXLNS gateway instead of connecting directly to Ollama.
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\infra\open_webui\run-local.ps1
+```
 
-## Secure bootstrap
+The script requires Docker Desktop to be installed and running. It creates a local ignored `.env`, generates unique local secrets, resolves image tags to immutable digests, builds the gateway, starts the three services, pulls the configured Ollama model, and runs live checks. It tests authenticated model listing, MCP initialization/list/call, unknown-tool rejection, streaming inference, Open WebUI-container-to-gateway reachability, ledger restart persistence, tamper detection, Ollama outage behavior, and recovery.
 
-1. Copy `.env.example` to `.env` locally. Never commit the populated file.
-2. Replace both image placeholders with verified immutable digests. Do not deploy floating tags.
-3. Generate a unique `WEBUI_SECRET_KEY` locally and store it only in the local secret store.
-4. Review the Compose file and run `docker compose config` before starting.
-5. Start the stack in a trusted local environment.
-6. Create the initial administrator using the documented Open WebUI bootstrap flow. Public signup is disabled and new-user role defaults to pending.
-7. Pull only approved models. Verify local inference after model download.
-8. For an offline operation test, disconnect external network access after all required images/models are present; confirm the local UI and model still work.
-9. Preserve the Open WebUI attribution and comply with the exact license for the version selected.
+The script does not publish services to the LAN or internet. Open WebUI and the gateway bind to loopback only. Keep the generated `.env` private.
 
-## Security defaults
+## Cloud fallback
 
-- Authentication on; public signup off.
-- UI bound to `127.0.0.1`; Ollama port not published.
-- Plugins, code execution, code interpreter, and automatic pip dependency installation disabled.
-- Persistent model and UI data stored in named volumes.
-- Image tags are not accepted as production pins; immutable digests are required.
-- No secrets in Git, prompts, event payloads, or logs.
+Cloud fallback is implemented as an optional OpenAI-compatible adapter, but is **disabled by default** in `config/vx_gateway_policy.v1.json`. It requires an administrator policy change, explicit per-request consent, public data classification, an HTTPS endpoint, and credentials supplied only through local environment/secret injection. Authentication, scope, and consent failures never trigger fallback. No cloud request is sent under the committed default policy.
 
-## License and branding
+## Security and operational limits
 
-Open WebUI v0.6.6+ adds a branding condition. Keep Open WebUI branding visible unless the deployment qualifies for the documented exception or an applicable enterprise license permits changes. This integration does not rebrand or imply endorsement. Review the exact LICENSE and LICENSE_HISTORY for the selected release before distribution.
+- Unknown models, tools, and capabilities are denied.
+- Grants are signed, capability-scoped, bound to an execution ID, and expire.
+- GitHub access is limited to a single read-only repository and bounded text-file responses.
+- Event records contain hashes and non-secret metadata, not prompt contents or credentials.
+- Queue capacity, concurrency, timeouts, retries, and circuit-breaker cooldown are bounded.
+- Ollama has no published host port; only the gateway and UI are exposed on loopback.
+- Open WebUI external MCP tool servers are enabled, but workspace Python Tools and Functions are disabled.
+- Images are pinned to resolved immutable digests by the bootstrap script.
+- Local inference remains bounded by device memory, compute, model context, and storage. Cloud services remain bounded by their own quotas and costs.
 
-## Release gates
+## Verification status
 
-A green static test is not a successful deployment. The following remain unverified until run in the target environment: image provenance, bootstrap/admin setup, signup behavior, volume persistence, offline inference, network isolation, resource sizing, model quality, backup/restore, and the VX gateway audit path.
+Automated GitHub CI passing does not prove a Docker/Ollama host run. The live acceptance script is the required evidence source for the target machine. Until the script has been run successfully on the intended host, report runtime integration as **NOT_RUN**.
 
-No production deployment, external exposure, write-capable tools, or canonical promotion is authorized by this change.
+No merge, public deployment, external exposure, or canonical promotion is authorized by this PR.
 
 ## Official references
 
-- Open WebUI repository: https://github.com/open-webui/open-webui
-- Open WebUI quick start: https://docs.openwebui.com/
-- Environment configuration: https://docs.openwebui.com/reference/env-configuration/
-- Hardening guide: https://docs.openwebui.com/getting-started/advanced-topics/hardening/
-- License: https://docs.openwebui.com/license/
+- Open WebUI MCP Streamable HTTP: https://docs.openwebui.com/features/tools/mcp/
+- Open WebUI environment configuration: https://docs.openwebui.com/reference/env-configuration/
+- Open WebUI hardening: https://docs.openwebui.com/getting-started/advanced-topics/hardening/
 - Ollama: https://ollama.com/
