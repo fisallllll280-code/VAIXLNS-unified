@@ -431,6 +431,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
     grant = scoped_grant(execution_id, "model:ollama")
     if not grant_valid(grant, execution_id, "model:ollama"):
         record(execution_id, "decision", "DENY", {"reason": "MODEL_SCOPE_INVALID"})
+        record(execution_id, "result", "REJECTED", {"reason": "MODEL_SCOPE_INVALID"})
         raise HTTPException(403, "MODEL_SCOPE_INVALID")
     record(execution_id, "decision", "ALLOW", {"capability": "model:ollama", "expires_at": grant["expires_at"]})
     try:
@@ -492,7 +493,8 @@ async def completions(request: Request, authorization: str | None = Header(defau
             completion_tokens += int(final.get("eval_count", 0) or 0)
         record(execution_id, "verification", "VERIFIED", {"response_sha256": hashlib.sha256(text.encode()).hexdigest(), "nonempty": bool(text)})
         record(execution_id, "result", "SUCCESS", {"response_sha256": hashlib.sha256(text.encode()).hexdigest()})
-    except HTTPException:
+    except HTTPException as exc:
+        record(execution_id, "result", "REJECTED", {"reason": str(exc.detail)[:100]})
         raise
     except asyncio.TimeoutError:
         record(execution_id, "result", "TIMED_OUT", {"reason": "REQUEST_TIMEOUT"})
@@ -584,23 +586,21 @@ async def mcp_endpoint(request: Request, authorization: str | None = Header(defa
             "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}
         }]}}
     if method == "tools/call":
-        supplied_execution_id = params.get("execution_id")
-        try:
-            execution_id = str(uuid.UUID(str(supplied_execution_id))) if supplied_execution_id else str(uuid.uuid4())
-        except (ValueError, TypeError, AttributeError):
-            execution_id = str(uuid.uuid4())
+        execution_id = mcp_execution_id
         name = params.get("name")
         args = params.get("arguments") or {}
         if name != GITHUB_TOOL or not isinstance(args, dict) or set(args) != {"path"} or not policy_allows_tool(GITHUB_TOOL):
             record(execution_id, "mcp_decision", "DENY", {"tool": str(name)[:80]})
+            record(execution_id, "mcp_result", "REJECTED", {"reason": "TOOL_NOT_ADMITTED"})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "TOOL_NOT_ADMITTED"}]}}
         grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
         if not grant_valid(grant, execution_id, f"tool:{GITHUB_TOOL}"):
             record(execution_id, "mcp_decision", "DENY", {"tool": str(name)[:80]})
+            record(execution_id, "mcp_result", "REJECTED", {"reason": "TOOL_GRANT_INVALID"})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"isError": True, "content": [{"type": "text", "text": "TOOL_NOT_ADMITTED"}]}}
         record(execution_id, "mcp_decision", "ALLOW", {"tool": GITHUB_TOOL, "expires_at": grant["expires_at"]})
         try:
-            result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=15)
+            result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=TOOL_TIMEOUT)
             record(execution_id, "mcp_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": result["path"], "result_sha256": result["content_sha256"]})
             return {"jsonrpc": "2.0", "id": request_id, "result": {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}], "isError": False}}
         except Exception as exc:
