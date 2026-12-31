@@ -230,7 +230,10 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     @app.post("/ai/providers/local/probe")
     def ai_provider_probe(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         require_auth(authorization)
-        return LocalProvider().probe()
+        try:
+            return LocalProvider().probe()
+        except ProviderUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
 
     @app.post("/ai/infer")
     def ai_infer(request: LocalInferenceRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
