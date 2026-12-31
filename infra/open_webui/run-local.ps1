@@ -235,6 +235,6 @@ Status "Ollama recovery after restart" "PASS"
 Write-Host ""
 Write-Host ("Open WebUI: http://127.0.0.1:" + $WebUIPort)
 Write-Host "Create the first local administrator account in the browser if this is a fresh volume."
-Write-Host "The GitHub MCP connection is preconfigured; enable VX GitHub Read-only in the chat Tools picker."
+Write-Host "GitHub read-only is invoked by VX Gateway through its internal MCP endpoint; Open WebUI external tools remain disabled."
 Write-Host "Cloud fallback remains disabled by policy. The UI and Gateway are bound to loopback only."
 Write-Host "Live acceptance run finished. Every PASS above came from the running Docker stack."
