@@ -7,8 +7,12 @@ on:
       - "workspace/editor.py"
       - "workspace/ide.html"
       - "workspace/dashboard.html"
+      - "workspace/chat.html"
+      - "workspace/system_integrator.py"
+      - "tests/test_system_integrator.py"
       - "config/dev-studio-toolchain.v1.json"
       - "tests/test_workspace_ide.py"
+      - "tests/test_system_integrator.py"
       - ".github/workflows/workspace-ide-tests.yml"
   push:
     branches:
@@ -39,8 +43,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Run IDE safety and API tests
-        run: python -m pytest tests/test_workspace_ide.py tests/test_workspace_fabric.py -q
+        run: python -m pytest tests/test_workspace_ide.py tests/test_workspace_fabric.py tests/test_system_integrator.py -q
       - name: Compile editor and API modules
-        run: python -m py_compile workspace/editor.py api/server.py
+        run: python -m py_compile workspace/editor.py workspace/system_integrator.py api/server.py
       - name: Validate toolchain registry
         run: python -c "import json; d=json.load(open('config/dev-studio-toolchain.v1.json')); assert len(d['tools']) >= 7"
