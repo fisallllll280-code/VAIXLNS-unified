@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "VX-GATEWAY-ADMISSION-001",
+  "default_decision": "DENY",
+  "models": [
+    {
+      "id_source": "VX_OLLAMA_MODEL",
+      "provider": "ollama",
+      "enabled": true,
+      "data_classification": ["public", "internal"],
+      "execution_scope": "model:ollama"
+    }
+  ],
+  "tools": [
+    {
+      "name": "github.read_file",
+      "enabled": true,
+      "repository": "fisallllll280-code/VAIXLNS-unified",
+      "operation": "read",
+      "max_result_bytes": 12000,
+      "grant_ttl_seconds": 60
+    }
+  ],
+  "cloud_fallback": {
+    "enabled": false,
+    "requires_explicit_request_consent": true,
+    "requires_admin_policy_admission": true,
+    "never_on_auth_scope_or_consent_failure": true
+  },
+  "limits": {
+    "queue_capacity": 8,
+    "max_concurrency": 2,
+    "request_timeout_seconds": 90,
+    "tool_timeout_seconds": 15,
+    "max_retries": 1,
+    "circuit_breaker_failure_threshold": 3,
+    "circuit_breaker_cooldown_seconds": 20
+  },
+  "audit": {
+    "append_only": true,
+    "hash_chain": "sha256",
+    "store_secrets": false,
+    "store_prompt_content": false,
+    "verify_on_startup": true
+  }
+}
