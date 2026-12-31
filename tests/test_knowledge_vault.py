@@ -65,7 +65,7 @@ def test_ledger_tampering_is_detected(tmp_path):
     vault = make_vault(tmp_path)
     vault.write_note("notes/Alpha.md", "original")
     ledger = tmp_path / ".vaixlns" / "events.jsonl"
-    ledger.write_text(ledger.read_text().replace("original", "tampered"))
+    ledger.write_text(ledger.read_text().replace('"operation": "write"', '"operation": "tampered"'))
     assert not vault.verify_ledger()
 
 
