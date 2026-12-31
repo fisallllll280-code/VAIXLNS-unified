@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from infra.durable_store import DurableEventStore
 from infra.vlns_server_client import ServerConfig, VLNSServerClient
+from infra.server_federation import ServerFederation, FederationRegistryError
 from workspace.fabric import WorkspaceFabric
 from workspace.editor import EditorError, WorkspaceEditor
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
@@ -189,6 +190,29 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
         require_auth(authorization)
         config = ServerConfig.from_env("vlns-control")
         return VLNSServerClient(config).health()
+
+    @app.get("/federation/servers")
+    def federation_servers(
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        manifest = Path(__file__).resolve().parents[1] / "config" / "server_endpoints.v1.json"
+        try:
+            return ServerFederation.from_file(manifest).inventory()
+        except FederationRegistryError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    @app.post("/federation/servers/probe")
+    def federation_servers_probe(
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        manifest = Path(__file__).resolve().parents[1] / "config" / "server_endpoints.v1.json"
+        try:
+            return ServerFederation.from_file(manifest).probe_all()
+        except FederationRegistryError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
 
     # Workspace dashboard and API. Reads remain local-first; all mutation routes
     # share the same configured API-token guard as the existing runtime.
