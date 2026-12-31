@@ -7,6 +7,8 @@ on:
       - "tests/test_firecrawl_provider.py"
       - "language/examples/firecrawl_provider.vxsl"
       - "docs/integration/FIRECRAWL_PROVIDER_V1.md"
+      - "config/website-intelligence-toolchain.v1.json"
+      - "tests/test_website_intelligence_toolchain.py"
       - ".github/workflows/firecrawl-provider-tests.yml"
   push:
     branches:
@@ -34,3 +36,5 @@ jobs:
         run: python -m unittest tests.test_firecrawl_provider -v
       - name: Run native website capture tests
         run: python -m unittest tests.test_website_intelligence_capture -v
+      - name: Validate evaluated website toolchain registry
+        run: python -m unittest tests.test_website_intelligence_toolchain -v
