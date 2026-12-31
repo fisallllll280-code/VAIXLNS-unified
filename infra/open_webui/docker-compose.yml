@@ -10,16 +10,45 @@ services:
       - ai_internal
     # Deliberately do not publish Ollama's API port to the host or LAN.
 
+  vx-gateway:
+    build:
+      context: ../..
+      dockerfile: infra/vx_gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      VX_OLLAMA_URL: http://ollama:11434
+      VX_OLLAMA_MODEL: ${VX_OLLAMA_MODEL:?Set an installed, admitted Ollama model in .env}
+      VX_GATEWAY_API_KEY: ${VX_GATEWAY_API_KEY:?Generate a unique gateway key in .env}
+      VX_LEDGER_PATH: /data/vx-gateway.sqlite3
+      VX_QUEUE_LIMIT: ${VX_QUEUE_LIMIT:-8}
+      VX_REQUEST_TIMEOUT_SECONDS: ${VX_REQUEST_TIMEOUT_SECONDS:-90}
+      VX_RETRIES: ${VX_RETRIES:-1}
+      VX_GITHUB_OWNER: fisallllll280-code
+      VX_GITHUB_REPO: VAIXLNS-unified
+    volumes:
+      - vx_gateway_data:/data
+    networks:
+      - ai_internal
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   open-webui:
     image: ${OPEN_WEBUI_IMAGE:?Set OPEN_WEBUI_IMAGE to a verified immutable digest in .env}
     restart: unless-stopped
     init: true
     depends_on:
-      - ollama
+      vx-gateway:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${OPEN_WEBUI_PORT:-3000}:8080"
     environment:
-      OLLAMA_BASE_URL: http://ollama:11434
+      OPENAI_API_BASE_URL: http://vx-gateway:8000/v1
+      OPENAI_API_KEY: ${VX_GATEWAY_API_KEY:?Set VX_GATEWAY_API_KEY in .env}
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
       WEBUI_AUTH: "true"
       ENABLE_SIGNUP: "false"
@@ -42,3 +71,4 @@ networks:
 volumes:
   ollama_models:
   open_webui_data:
+  vx_gateway_data:
