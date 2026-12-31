@@ -184,7 +184,7 @@ Status "Live Open WebUI -> VX Gateway -> Ollama completion" "PASS"
 $toolBefore = (& docker compose --env-file $EnvFile -f $ComposeFile exec -T vx-gateway python -c "from infra.durable_store import DurableEventStore; s=DurableEventStore('/data/vx-gateway.sqlite3'); print(sum(1 for e in s.events() if e.event_type=='VX_GATEWAY_TOOL_RESULT')); s.close()").Trim()
 $toolChat = Post-Json "$WebUI/api/chat/completions" $UIHeaders @{
     model=$Model
-    messages=@(@{role="user";content="Call the github.read_file tool with exactly the argument path=README.md. Wait for its result, then summarize the README in one sentence."})
+    messages=@(@{role="user";content="Call the github_read_file tool with exactly the argument path=README.md. Wait for its result, then summarize the README in one sentence."})
     temperature=0
     stream=$false
 }
