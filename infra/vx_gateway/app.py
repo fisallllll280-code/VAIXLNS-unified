@@ -21,6 +21,7 @@ GITHUB_OWNER = os.getenv("VX_GITHUB_OWNER", "fisallllll280-code")
 GITHUB_REPO = os.getenv("VX_GITHUB_REPO", "VAIXLNS-unified")
 GITHUB_ALLOWED = (GITHUB_OWNER, GITHUB_REPO)
 GITHUB_TOOL = "github.read_file"
+GITHUB_FUNCTION_NAME = "github_read_file"
 POLICY_PATH = Path(os.getenv("VX_GATEWAY_POLICY_PATH", str(Path(__file__).resolve().parents[2] / "config" / "vx_gateway_policy.v1.json")))
 POLICY = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
 TOOL_POLICY = next((x for x in POLICY.get("tools", []) if x.get("name") == GITHUB_TOOL), {})
@@ -69,7 +70,7 @@ def policy_allows_tool(name: str) -> bool:
 TOOL_DEF = [{
     "type": "function",
     "function": {
-        "name": GITHUB_TOOL,
+        "name": GITHUB_FUNCTION_NAME,
         "description": "Read a bounded text file from the one allowlisted GitHub repository. Read-only.",
         "parameters": {
             "type": "object",
@@ -288,7 +289,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
                 if len(tool_calls) > 1:
                     raise RuntimeError("TOOL_CALL_LIMIT_EXCEEDED")
                 fn = tool_calls[0].get("function") or {}
-                if fn.get("name") != GITHUB_TOOL or not policy_allows_tool(GITHUB_TOOL):
+                if fn.get("name") != GITHUB_FUNCTION_NAME or not policy_allows_tool(GITHUB_TOOL):
                     record(execution_id, "tool_decision", "DENY", {"tool": str(fn.get("name", "unknown"))[:80]})
                     raise RuntimeError("TOOL_NOT_ADMITTED")
                 grant = scoped_grant(execution_id, f"tool:{GITHUB_TOOL}")
@@ -304,7 +305,7 @@ async def stream_completion(execution_id: str, messages: list[dict[str, Any]], r
                 record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": result["path"], "result_sha256": result["content_sha256"]})
                 tool_messages = list(messages)
                 tool_messages.append({"role": "assistant", "content": "", "tool_calls": [tool_calls[0]]})
-                tool_messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False), "name": GITHUB_TOOL, "tool_name": GITHUB_TOOL})
+                tool_messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False), "name": GITHUB_FUNCTION_NAME, "tool_name": GITHUB_FUNCTION_NAME})
                 async for item in ollama_stream(tool_messages, tools=False, options=ollama_options(request_body)):
                     content = (item.get("message") or {}).get("content") or ""
                     if content:
@@ -477,7 +478,7 @@ async def completions(request: Request, authorization: str | None = Header(defau
                     tool_result = await asyncio.wait_for(asyncio.to_thread(github_read, args["path"]), timeout=TOOL_TIMEOUT)
                     record(execution_id, "tool_result", "SUCCESS", {"tool": GITHUB_TOOL, "path": tool_result["path"], "result_sha256": tool_result["content_sha256"]})
                     tool_messages.append({"role": "assistant", "content": "", "tool_calls": calls[:1]})
-                    tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_TOOL, "tool_name": GITHUB_TOOL})
+                    tool_messages.append({"role": "tool", "content": json.dumps(tool_result, ensure_ascii=False), "name": GITHUB_FUNCTION_NAME, "tool_name": GITHUB_FUNCTION_NAME})
                 final = await asyncio.wait_for(ollama_chat(tool_messages, tools=False, options=ollama_options(body)), timeout=TIMEOUT + 2)
             else:
                 final = first
