@@ -52,7 +52,9 @@ def test_server_config_is_secret_free() -> None:
     text = json.dumps(data)
     assert "172." not in text
     assert "password" not in text.lower()
-    assert "token_env" in text
+    assert data["principle"] == "opt-in-no-embedded-secrets"
+    assert all(set(row) == {"id", "env_prefix"} for row in data["servers"])
+    assert "token_env" not in text
 
 
 def test_nats_adapter_is_optional_at_import() -> None:
