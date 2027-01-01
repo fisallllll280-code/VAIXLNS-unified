@@ -12,6 +12,10 @@ on:
       - "config/dev-studio-toolchain.v1.json"
       - "tests/test_workspace_ide.py"
       - "tests/test_system_integrator.py"
+      - "tests/test_yamori_adapter.py"
+      - "integrations/yamori_adapter.py"
+      - "config/yamori-integration.v1.json"
+      - "docs/integration-fabric/YAMORI_VAIXLNS_ADAPTER_V1.md"
       - ".github/workflows/workspace-ide-tests.yml"
   push:
     branches:
@@ -45,9 +49,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Run IDE safety and API tests
-        run: python -m pytest tests/test_workspace_ide.py tests/test_workspace_fabric.py tests/test_system_integrator.py -q
-      - name: Compile editor and API modules
-        run: python -m py_compile workspace/editor.py workspace/system_integrator.py api/server.py
+      - name: Run IDE and integration safety tests
+        run: python -m pytest tests/test_workspace_ide.py tests/test_workspace_fabric.py tests/test_system_integrator.py tests/test_yamori_adapter.py -q
+      - name: Compile integration modules
+        run: python -m py_compile workspace/editor.py workspace/system_integrator.py api/server.py integrations/yamori_adapter.py
       - name: Validate toolchain registry
         run: python -c "import json; d=json.load(open('config/dev-studio-toolchain.v1.json')); assert len(d['tools']) >= 7"

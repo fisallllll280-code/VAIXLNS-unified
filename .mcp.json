@@ -7,6 +7,10 @@
         "PYTHONPATH": "${CLAUDE_PROJECT_DIR}",
         "VX_MCP_API_BASE_URL": "${VX_MCP_API_BASE_URL:-http://127.0.0.1:8000}"
       }
+    },
+    "yamori-code-intelligence": {
+      "command": "npx",
+      "args": ["--yes", "yamori@0.6.0", "mcp", "--root", "${CLAUDE_PROJECT_DIR}"]
     }
   }
 }

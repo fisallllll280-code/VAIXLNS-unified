@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "id": "VAIXLNS-YAMORI-INTEGRATION-001",
+  "authority": "VAIXLNS",
+  "lifecycle": "PROPOSED",
+  "purpose": "Use Yamori as project code-intelligence and agent-session observability while keeping its map and outputs outside canonical proof authority.",
+  "upstream": {
+    "repository": "https://github.com/cowana-ai/yamori",
+    "website": "https://try-yamori.dev/",
+    "package": "yamori",
+    "version": "0.6.0",
+    "license": "MIT",
+    "minimum_node": "22.13.0",
+    "supported_languages": [
+      "python",
+      "javascript",
+      "typescript",
+      "go",
+      "rust",
+      "java"
+    ]
+  },
+  "installation": {
+    "project_mcp_configured": true,
+    "client": "Claude Code",
+    "transport": "stdio",
+    "command": "npx",
+    "args": [
+      "--yes",
+      "yamori@0.6.0",
+      "mcp",
+      "--root",
+      "${CLAUDE_PROJECT_DIR}"
+    ],
+    "global_agent_hooks_enabled": false,
+    "local_setup_scripts": [
+      "scripts/install-yamori.ps1",
+      "scripts/install-yamori.sh"
+    ]
+  },
+  "policy": {
+    "execution": "disabled",
+    "canonical_authority": "VAIXLNS",
+    "imported_data": "untrusted",
+    "credentials": "provider-managed; never stored by VAIXLNS",
+    "model_calls": "only by explicit user action through the selected provider; CI smoke does not call a model",
+    "source_scope": "project-local",
+    "read_only_mcp_tools_accepted_by_adapter": [
+      "explain_file",
+      "find",
+      "list_stages",
+      "get_stage",
+      "what_changed",
+      "past_sessions"
+    ],
+    "tools_rejected_by_adapter": [
+      "add_note",
+      "propose_change",
+      "save_plan",
+      "done",
+      "describe_step",
+      "save_pseudocode"
+    ],
+    "writes_to_vaixlns": false,
+    "merge_or_deploy": false
+  },
+  "capabilities": [
+    {
+      "id": "code_map",
+      "state": "DISCOVERED",
+      "mode": "read_only",
+      "description": "Consume bounded Yamori code-map and pseudocode results as untrusted external evidence."
+    },
+    {
+      "id": "agent_session_observation",
+      "state": "DISCOVERED",
+      "mode": "read_only",
+      "description": "Consume bounded session/diff observations only when returned through an allowlisted MCP result."
+    },
+    {
+      "id": "change_proposal",
+      "state": "BLOCKED",
+      "mode": "write_or_model_call",
+      "description": "Yamori write or provider-costly tools are not accepted by the VAIXLNS evidence adapter."
+    }
+  ],
+  "acceptance": {
+    "required": [
+      "adapter_contract_tests",
+      "path_and_size_boundary_tests",
+      "mcp_protocol_smoke",
+      "no_secret_persistence_test",
+      "local_installation_on_target_machine"
+    ],
+    "promotion": [
+      "IMPLEMENTED",
+      "TESTED",
+      "VERIFIED"
+    ],
+    "canonical": false
+  }
+}
