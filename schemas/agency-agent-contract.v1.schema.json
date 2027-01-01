@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vaixlns.invalid/schemas/agency-agent-contract.v1.schema.json",
+  "title": "VAIXLNS Agency Agent Admission Contract",
+  "description": "Review contract for an untrusted upstream agent definition. A valid contract does not authorize execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "agent_id",
+    "source",
+    "review",
+    "role",
+    "input_contract",
+    "output_contract",
+    "tool_intents",
+    "capabilities",
+    "authority",
+    "proof_obligations",
+    "lifecycle"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "agent_id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "commit", "path", "git_blob_sha"],
+      "properties": {
+        "repository": { "const": "msitarzewski/agency-agents" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "path": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+\\.md$" },
+        "git_blob_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "reviewer", "reviewed_at", "prompt_injection", "unsafe_requests", "evidence_refs"],
+      "properties": {
+        "state": { "enum": ["NOT_REVIEWED", "IN_REVIEW", "QUARANTINED", "REJECTED", "REVIEWED"] },
+        "reviewer": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"], "format": "date-time" },
+        "prompt_injection": { "enum": ["UNKNOWN", "CLEAR", "FINDINGS"] },
+        "unsafe_requests": { "enum": ["UNKNOWN", "CLEAR", "FINDINGS"] },
+        "evidence_refs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "role": { "type": "string", "minLength": 1 },
+    "input_contract": { "type": "object" },
+    "output_contract": { "type": "object" },
+    "tool_intents": { "type": "array", "items": { "type": "string" } },
+    "capabilities": { "type": "array", "items": { "type": "string" }, "maxItems": 0 },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default_policy", "execution", "installation", "external_calls", "shell", "secrets", "production_mutations"],
+      "properties": {
+        "default_policy": { "const": "DENY" },
+        "execution": { "const": false },
+        "installation": { "const": false },
+        "external_calls": { "const": false },
+        "shell": { "const": false },
+        "secrets": { "const": false },
+        "production_mutations": { "const": false }
+      }
+    },
+    "proof_obligations": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "lifecycle": {
+      "enum": ["DISCOVERED", "QUARANTINED", "REVIEWED", "CONTRACTED", "TESTED", "VERIFIED", "ADMITTED"]
+    }
+  }
+}
