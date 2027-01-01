@@ -21,6 +21,7 @@ from integrations.connector_runtime.registry import ConnectorRegistry
 from integrations.provider_runtime import LocalProvider, ProviderUnavailable
 from workspace.chat_intake import ChatIntakeError, capture_from_chat
 from workspace.system_integrator import audit_system, complete_safe_gaps
+from tools.tool_library import ToolLibrary
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -78,6 +79,12 @@ class EditorDraftRequest(BaseModel):
     expected_sha: str = Field(default="", max_length=64)
 
 
+class ToolLibraryExecuteRequest(BaseModel):
+    tool_id: str = Field(min_length=1, max_length=200)
+    args: dict[str, Any] = Field(default_factory=dict)
+    request_id: str = Field(default="", max_length=200)
+
+
 def _authorized(authorization: str | None) -> bool:
     token = os.getenv("VAIXLNS_API_TOKEN")
     if not token or not token.strip():
@@ -99,6 +106,7 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     editor_db = Path(os.getenv("VAIXLNS_EDITOR_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".editor.db"))))
     editor = WorkspaceEditor(editor_db, root)
     app.state.workspace_editor = editor
+    app.state.tool_library = ToolLibrary(Path(__file__).resolve().parents[1])
     queue_path = Path(os.getenv("VAIXLNS_AGENT_QUEUE_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".agent-jobs.db"))))
     agent_queue = DurableAgentQueue(queue_path)
     supervisor = AgentSupervisor(agent_queue, workspace.run_agent, poll_seconds=float(os.getenv("VAIXLNS_AGENT_POLL_SECONDS", "1")))
@@ -263,6 +271,50 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "providers": providers,
             "provider_manifest_status": provider_manifest.get("status", "unknown"),
         }
+
+    @app.get("/tools/library")
+    def tool_library_list(
+        q: str = "",
+        category: str = "",
+        lifecycle: str = "",
+        limit: int = 1000,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return app.state.tool_library.list(
+                query=q, category=category, lifecycle=lifecycle, limit=limit,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/tools/library/{tool_id}")
+    def tool_library_detail(
+        tool_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        tool = app.state.tool_library.get(tool_id)
+        if tool is None:
+            raise HTTPException(status_code=404, detail="TOOL_NOT_FOUND")
+        return {"tool": tool.to_dict()}
+
+    @app.post("/tools/library/execute")
+    def tool_library_execute(
+        request: ToolLibraryExecuteRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return app.state.tool_library.execute(
+                request.tool_id, request.args, request.request_id,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
 
     @app.get("/ai/providers/status")
     def ai_provider_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:

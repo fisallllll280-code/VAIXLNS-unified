@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "catalog_id": "VAIXLNS-UNIFIED-TOOL-LIBRARY-001",
+  "authority": "VAIXLNS",
+  "execution_boundary": "VX",
+  "default_lifecycle_state": "DISCOVERED",
+  "default_policy": "deny",
+  "external_execution": false,
+  "automatic_promotion": false,
+  "allowed_local_execution": [
+    "repo.search",
+    "repo.read",
+    "repo.sha256",
+    "json.inspect"
+  ],
+  "required_promotion_evidence": [
+    "provider_identity_verified",
+    "contract_schema_verified",
+    "authentication_scopes_verified",
+    "read_only_or_write_side_effects_declared",
+    "bounded_output_verified",
+    "sandbox_and_failure_recovery_tested",
+    "independent_review_recorded",
+    "explicit_authority_receipt"
+  ],
+  "source_catalogs": [
+    "inventory/github-repositories.json",
+    "config/integrations.registry.json",
+    "config/platform-capabilities.registry.json"
+  ]
+}
