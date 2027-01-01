@@ -36,3 +36,19 @@
 ## Limitations
 
 This report is a bounded static triage record. It does not establish that the executable is benign, that its Microsoft signature is valid, that the filename accurately describes the offered products, or that any product is installed. No code was executed and no external service was contacted during analysis.
+
+
+## CI evidence — PR #97
+
+The GitHub Actions runs associated with the PR head reported:
+
+- `VX Invention Engine`: success.
+- `VAIXLNS Full Activation Matrix`: success.
+- `VX System Readiness`: success.
+- `VAIXLNS Unified Verification`: failure in the `test` job.
+
+The failing step was the repository-wide pytest run: **404 passed, 1 failed**. The failing test was `tests/test_infrastructure_closure.py::test_server_config_is_secret_free`, which expects the key `token_env` in `config/server_endpoints.v1.json`; the current configuration contains `env_prefix` entries and no `token_env` key.
+
+A comparison of the exact files on `main` and this audit branch found identical blob SHAs for both the configuration (`c9457c6818bcf8f91ce17949491a4b9757616720`) and the test (`807360688ff700faac48aa24c52b238da6134e57`). Therefore this failure is present in the base branch content and is not introduced by the audit report change. No unrelated configuration or test was modified as part of this audit.
+
+**CI disposition:** three named workflows passed; unified verification remains failed due to the pre-existing test/config contract mismatch. Overall PR verification is **NOT GREEN**.
