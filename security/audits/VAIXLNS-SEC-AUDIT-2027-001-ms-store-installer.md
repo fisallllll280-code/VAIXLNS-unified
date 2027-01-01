@@ -2,7 +2,7 @@
 
 - **Audit ID:** VAIXLNS-SEC-AUDIT-2027-001
 - **Artifact filename:** `Adobe Acrobat Reader DC Adobe Photoshop (11 more) Installer.exe`
-- **Artifact size:** approximately 1.1 MiB (1,116,? bytes; see source artifact for exact size)
+- **Artifact size:** approximately 1.1 MiB (1,114,656 bytes)
 - **SHA-256:** `81acf5b0a56b697219b820f504638b5b41cc8fe90ee5339932893e2a62e78c7b`
 - **Analysis mode:** static only; executable was not launched, installed, or networked.
 
