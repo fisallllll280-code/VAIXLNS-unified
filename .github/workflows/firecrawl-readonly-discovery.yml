@@ -1,0 +1,57 @@
+name: Firecrawl Read-only Discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      mission:
+        description: Research mission
+        required: true
+        default: "Discover, challenge, and recover evidence for VAIXLNS engineering innovations."
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firecrawl-readonly-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Test Firecrawl adapter without network or credentials
+        run: python -m pytest -q tests/test_firecrawl_adapter.py
+      - name: Run read-only Firecrawl and repository research
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          VX_RESEARCH_NETWORK_ENABLED: "1"
+          MISSION: ${{ inputs.mission }}
+        run: |
+          mkdir -p artifacts
+          python scripts/run_global_research.py \
+            --execute \
+            --firecrawl \
+            --mission "$MISSION" \
+            --repositories fisallllll280-code/VAIXLNS-unified \
+            --output artifacts/firecrawl-readonly-research-report.json
+      - name: Upload research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firecrawl-readonly-discovery-${{ github.run_id }}
+          path: artifacts/firecrawl-readonly-research-report.json
+          if-no-files-found: warn
+          retention-days: 30

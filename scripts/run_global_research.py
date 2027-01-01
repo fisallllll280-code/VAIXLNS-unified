@@ -21,6 +21,7 @@ from tools.global_research_runtime import (  # noqa: E402
 )
 from tools.research_adapters import GitHubRepositorySearchProvider  # noqa: E402
 from tools.product_hunt_adapter import ProductHuntSearchProvider  # noqa: E402
+from tools.firecrawl_adapter import FirecrawlSearchProvider  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -35,6 +36,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-candidates-per-repo", type=int, default=2)
     parser.add_argument("--execute", action="store_true", help="Request live read-only research.")
     parser.add_argument("--product-hunt", action="store_true", help="Include the bounded read-only Product Hunt API v2 provider.")
+    parser.add_argument("--firecrawl", action="store_true", help="Include the bounded read-only Firecrawl v2 web-search provider.")
     parser.add_argument("--output", help="Optional local JSON report path; no repository write occurs.")
     return parser.parse_args()
 
@@ -63,6 +65,8 @@ def main() -> int:
         providers = [provider]
         if args.product_hunt:
             providers.append(ProductHuntSearchProvider())
+        if args.firecrawl:
+            providers.append(FirecrawlSearchProvider())
         catalog = load_catalog(args.catalog)
         report = run_research_cycle(config, tuple(providers), catalog)
         rendered = render_report(report)
