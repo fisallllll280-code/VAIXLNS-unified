@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -263,6 +264,92 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "providers": providers,
             "provider_manifest_status": provider_manifest.get("status", "unknown"),
         }
+
+
+    @app.get("/integrations/services")
+    def unified_services_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Read the canonical service inventory without claiming live connectivity."""
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        registry_path = root / "config" / "integrations.registry.json"
+        try:
+            raw_bytes = registry_path.read_bytes()
+            registry = json.loads(raw_bytes.decode("utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            raise HTTPException(status_code=503, detail="UNIFIED_INTEGRATION_REGISTRY_UNAVAILABLE") from None
+        if not isinstance(registry, dict) or not isinstance(registry.get("providers"), list):
+            raise HTTPException(status_code=503, detail="UNIFIED_INTEGRATION_REGISTRY_INVALID")
+        providers = []
+        for provider in registry["providers"]:
+            if not isinstance(provider, dict):
+                continue
+            adapter = provider.get("adapter") if isinstance(provider.get("adapter"), dict) else {}
+            evidence = provider.get("evidence") if isinstance(provider.get("evidence"), dict) else {}
+            capabilities = provider.get("capabilities") if isinstance(provider.get("capabilities"), list) else []
+            lifecycle = str(provider.get("lifecycle_state", "UNKNOWN")).upper()
+            adapter_state = str(adapter.get("implementation_state", "unknown")).lower()
+            verified = lifecycle == "VERIFIED" and evidence.get("verified") is True
+            providers.append({
+                "id": provider.get("provider_id", "unknown"),
+                "name": provider.get("display_name", provider.get("provider_id", "Unknown")),
+                "category": provider.get("category", "unknown"),
+                "lifecycle_state": lifecycle,
+                "runtime_state": "verified" if verified else (
+                    "adapter_missing" if adapter_state == "not_started" else "not_live_verified"
+                ),
+                "adapter": {
+                    "kind": adapter.get("kind", "unknown"),
+                    "implementation_state": adapter_state,
+                    "runtime_targets": adapter.get("runtime_targets", []),
+                },
+                "verified": verified,
+                "capabilities": [{
+                    "id": item.get("capability_id", "unknown"),
+                    "access_mode": item.get("access_mode", "unknown"),
+                    "status": item.get("status", "unknown"),
+                    "approval_required": bool(item.get("approval_required", True)),
+                } for item in capabilities if isinstance(item, dict)],
+                "evidence_reference_count": len(evidence.get("references", []))
+                    if isinstance(evidence.get("references", []), list) else 0,
+            })
+        return {
+            "registry_id": registry.get("registry_id", "unknown"),
+            "registry_state": registry.get("registry_state", "unknown"),
+            "registry_sha256": hashlib.sha256(raw_bytes).hexdigest(),
+            "policy": {
+                "default": registry.get("default_policy", "deny"),
+                "writes_enabled": False,
+                "external_actions_enabled": False,
+            },
+            "summary": {
+                "providers": len(providers),
+                "capabilities": sum(len(item["capabilities"]) for item in providers),
+                "discovered": sum(1 for item in providers if item["lifecycle_state"] == "DISCOVERED"),
+                "verified": sum(1 for item in providers if item["verified"]),
+                "missing_adapters": sum(1 for item in providers if item["runtime_state"] == "adapter_missing"),
+            },
+            "providers": providers,
+            "claim_boundary": "Inventory is not connectivity. A provider is VERIFIED only with explicit lifecycle state and verified evidence.",
+        }
+
+    @app.get("/integrations/services/{provider_id}")
+    def unified_service_detail(
+        provider_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        snapshot = unified_services_status(authorization)
+        for provider in snapshot["providers"]:
+            if provider["id"] == provider_id:
+                return {"registry_id": snapshot["registry_id"], "policy": snapshot["policy"], "provider": provider}
+        raise HTTPException(status_code=404, detail="SERVICE_PROVIDER_NOT_FOUND")
+
+    @app.get("/services", response_class=HTMLResponse)
+    def unified_service_hub() -> HTMLResponse:
+        page = root / "workspace" / "services.html"
+        try:
+            return HTMLResponse(page.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="UNIFIED_SERVICE_HUB_NOT_INSTALLED") from None
 
     @app.get("/ai/providers/status")
     def ai_provider_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:

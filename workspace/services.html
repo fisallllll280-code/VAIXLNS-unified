@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VAIXLNS — مركز الخدمات الموحد</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131b2f;--line:#2a3650;--muted:#a8b4ca;--text:#f2f5fb;--accent:#77d6bd;--warn:#f0c878}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#111a2b);color:var(--text);font:15px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:24px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,32px);margin:0}main{max-width:1280px;margin:auto;padding:24px clamp(14px,3vw,36px)}
+.muted{color:var(--muted)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+input,button{background:#0b1324;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px 12px}
+input{min-width:min(260px,100%);flex:1}button{cursor:pointer;background:#174b4a;border-color:#2c8e80}
+.stats,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.card,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat strong{font-size:26px;display:block}.stat span,.small{font-size:13px;color:var(--muted)}
+.card h2{font-size:17px;margin:0 0 4px}.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--warn);margin:8px 0}
+.cap{border-top:1px solid var(--line);padding:8px 0;font-size:13px}.cap:last-child{padding-bottom:0}
+.note{border-inline-start:3px solid var(--warn);padding:10px 13px;color:var(--muted);margin:16px 0}
+#status{color:var(--accent);min-height:24px}.error{color:#ffb4a9}
+</style></head>
+<body>
+<header><div><h1>VAIXLNS · مركز الخدمات الموحد</h1><div class="muted">جرد موحد · قدرات · سياسة · أدلة · حالة الموصلات</div></div><div class="small"><a href="/chat">الشات</a> · <a href="/dashboard">لوحة التحكم</a></div></header>
+<main>
+<div class="toolbar"><input id="token" type="password" autocomplete="off" placeholder="رمز API (يبقى في ذاكرة الصفحة فقط)" aria-label="رمز API"><button id="apply">تطبيق الرمز</button><button id="refresh">تحديث الجرد</button></div>
+<div id="status">جارٍ تحميل سجل الخدمات…</div>
+<div id="stats" class="stats"></div>
+<div class="note">تنبيه الدقة: وجود الخدمة في السجل لا يعني اتصالها بحسابك أو جاهزيتها. لا تُرسل هذه الصفحة رسائل، ولا تنفذ حجوزات أو نشرًا أو دمجًا أو تغييرات خارجية. هذه النسخة تعرض السجل والأدلة فقط، وتبقي سياسة الكتابة مغلقة افتراضيًا.</div>
+<div id="providers" class="grid"></div>
+</main>
+<script>
+(()=>{let token="";const $=id=>document.getElementById(id);
+async function load(){ $("status").textContent="جارٍ قراءة السجل…";$("status").className="";
+try{const headers=token?{Authorization:"Bearer "+token}:{};const r=await fetch("/integrations/services",{headers});const d=await r.json();if(!r.ok)throw Error(d.detail||("HTTP "+r.status));
+const s=d.summary||{};$("stats").innerHTML="";
+for(const [label,value] of [["الخدمات",s.providers],["القدرات",s.capabilities],["مكتشفة",s.discovered],["موصلات ناقصة",s.missing_adapters],["متحققة",s.verified]]){const el=document.createElement("div");el.className="stat";const strong=document.createElement("strong");strong.textContent=value??0;const span=document.createElement("span");span.textContent=label;el.append(strong,span);$("stats").append(el);}
+$("providers").replaceChildren();
+for(const p of d.providers||[]){const card=document.createElement("article");card.className="card";const h=document.createElement("h2");h.textContent=p.name;const meta=document.createElement("div");meta.className="small";meta.textContent=p.id+" · "+p.category;const state=document.createElement("div");state.className="pill";state.textContent=p.lifecycle_state+" · "+p.runtime_state;card.append(h,meta,state);
+for(const c of p.capabilities||[]){const line=document.createElement("div");line.className="cap";const title=document.createElement("strong");title.textContent=c.id;const detail=document.createElement("div");detail.className="small";detail.textContent=c.access_mode+" · "+c.status+" · "+(c.approval_required?"يتطلب موافقة":"قراءة فقط");line.append(title,detail);card.append(line);}
+const evidence=document.createElement("div");evidence.className="small";evidence.textContent="مراجع الأدلة: "+p.evidence_reference_count+" · verified: "+(p.verified?"true":"false");card.append(evidence);$("providers").append(card);}
+$("status").textContent="تم تحميل "+(s.providers||0)+" خدمة. سياسة النظام: "+(d.policy?.default||"deny")+" · بصمة السجل: "+(d.registry_sha256||"غير متاحة");
+}catch(e){$("status").textContent="تعذر تحميل الخدمات: "+e.message;$("status").className="error";}}
+$("apply").onclick=()=>{token=$("token").value.trim();$("token").value="";load();};$("refresh").onclick=load;load();})();
+</script></body></html>
