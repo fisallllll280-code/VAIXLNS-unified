@@ -4,6 +4,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Iterator
 
+from telemetry.langfuse_bridge import configure_langfuse_exporter
+
 try:
     from opentelemetry import metrics, trace
 except ImportError:  # optional dependency
@@ -14,6 +16,8 @@ except ImportError:  # optional dependency
 class VXTelemetry:
     def __init__(self, service_name: str = "vaixlns-vx") -> None:
         self.service_name = service_name
+        # No-op unless VX_LANGFUSE_ENABLED is explicitly enabled.
+        self.exporter_state = configure_langfuse_exporter()
         self.tracer = trace.get_tracer(service_name) if trace else None
         self.meter = metrics.get_meter(service_name) if metrics else None
 
