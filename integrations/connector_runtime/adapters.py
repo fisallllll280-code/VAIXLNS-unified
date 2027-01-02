@@ -40,12 +40,24 @@ class ReadOnlyHttpAdapter:
         loopback = parsed.hostname.lower() in {"localhost", "127.0.0.1", "::1"}
         if parsed.scheme != "https" and not (parsed.scheme == "http" and loopback):
             raise ConnectorError("HTTPS_REQUIRED")
-        if parsed.hostname.lower() not in {h.lower() for h in self.spec.allowed_hosts}:
+        host = parsed.hostname.lower()
+        allowed = any(
+            host == rule.lower() or (
+                rule.startswith("*.") and host.endswith(rule[1:].lower())
+                and host != rule[2:].lower()
+            )
+            for rule in self.spec.allowed_hosts
+        )
+        if not allowed:
             raise ConnectorError("HOST_NOT_ALLOWED")
         token = self.environ.get(self.spec.auth_token_env, "") if self.spec.auth_token_env else ""
         headers = {"Accept": "application/json"}
         if token:
             headers["Authorization"] = "Bearer " + token
+        if self.spec.api_key_env and self.spec.api_key_header:
+            api_key = self.environ.get(self.spec.api_key_env, "")
+            if api_key:
+                headers[self.spec.api_key_header] = api_key
         request = Request(base + path, headers=headers, method="GET")
         try:
             with self._opener.open(request, timeout=self.spec.timeout_seconds) as response:
