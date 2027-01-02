@@ -1,0 +1,26 @@
+name: Spec Kit Contract
+on:
+  push:
+    branches:
+      - feat/unified-tool-integration-plane-v1
+    paths:
+      - ".specify/**"
+      - "specs/001-spec-kit-integration/**"
+      - "docs/ui/VAIXLNS_SPEC_KIT_WORKFLOW_UI_V1.md"
+      - "tests/test_spec_kit_contract.py"
+      - ".github/workflows/spec-kit-contract.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spec-kit-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Validate Spec Kit workflow contracts
+        run: python -m pytest -q tests/test_spec_kit_contract.py
