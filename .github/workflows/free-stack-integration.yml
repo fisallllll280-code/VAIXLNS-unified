@@ -5,6 +5,16 @@ on:
     branches: ["audit/**"]
     paths:
       - "api/server.py"
+      - "workspace/**"
+      - "tests/test_project_forge.py"
+      - "requirements-project-forge.txt"
+      - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
+      - "config/project-forge.env.example"
+      - "workspace/**"
+      - "tests/test_project_forge.py"
+      - "requirements-project-forge.txt"
+      - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
+      - "config/project-forge.env.example"
       - "telemetry/**"
       - "tests/test_langfuse_bridge.py"
       - "config/free-open-source-stack.registry.json"
@@ -34,7 +44,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile runtime and telemetry modules
-        run: python -m compileall -q api telemetry
+        run: python -m compileall -q api telemetry workspace
       - name: Validate adoption registry
         run: python -c "import json; json.load(open('config/free-open-source-stack.registry.json', encoding='utf-8'))"
       - name: Run Langfuse bridge contract tests
@@ -47,5 +57,7 @@ jobs:
         run: python -m unittest tests.test_dev_toolchain_registry -v
       - name: Run OpenHands read-only adapter tests
         run: python -m unittest tests.test_openhands_agent_server_adapter -v
+      - name: Run Project Forge contract tests
+        run: python -m unittest tests.test_project_forge -v
 
 # The developer-federation registry and its verification receipt are validated in this same contract job.
