@@ -23,6 +23,7 @@ from workspace.chat_intake import ChatIntakeError, capture_from_chat
 from workspace.system_integrator import audit_system, complete_safe_gaps
 from tools.tool_library import ToolLibrary
 from telemetry.langfuse_bridge import configure_langfuse_exporter
+from workspace.project_forge import ProjectBrief, ProjectForge, ProjectForgeConfig, ProjectForgeError
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -68,6 +69,16 @@ class WorkspaceAgentRunRequest(BaseModel):
     session_id: str | None = None
 
 
+class ProjectForgeRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    objective: str = Field(min_length=10, max_length=4000)
+    features: list[str] = Field(default_factory=list, max_length=20)
+    acceptance_criteria: list[str] = Field(default_factory=list, max_length=20)
+    preferred_stack: list[str] = Field(default_factory=list, max_length=12)
+    constraints: list[str] = Field(default_factory=list, max_length=20)
+    confirm_execution: bool = False
+
+
 class ChatCloneRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=20000)
     authorized: bool = False
@@ -110,7 +121,19 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     app.state.tool_library = ToolLibrary(Path(__file__).resolve().parents[1])
     queue_path = Path(os.getenv("VAIXLNS_AGENT_QUEUE_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".agent-jobs.db"))))
     agent_queue = DurableAgentQueue(queue_path)
-    supervisor = AgentSupervisor(agent_queue, workspace.run_agent, poll_seconds=float(os.getenv("VAIXLNS_AGENT_POLL_SECONDS", "1")))
+
+    def _run_agent_job(agent_id: str, task: str, session_id: str | None = None) -> dict[str, Any]:
+        if agent_id == "project_forge":
+            result = ProjectForge.from_env().run_json(task)
+            if session_id:
+                workspace.add_message(
+                    session_id, "agent", json.dumps(result, ensure_ascii=False, sort_keys=True),
+                    agent_id="project_forge",
+                )
+            return result
+        return workspace.run_agent(agent_id, task, session_id)
+
+    supervisor = AgentSupervisor(agent_queue, _run_agent_job, poll_seconds=float(os.getenv("VAIXLNS_AGENT_POLL_SECONDS", "1")))
     app.state.agent_queue = agent_queue
     app.state.agent_supervisor = supervisor
 
@@ -453,6 +476,52 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from None
 
+    @app.get("/workspace/project-forge/status")
+    def project_forge_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return ProjectForge.configuration_status()
+
+    @app.post("/workspace/project-forge", status_code=202)
+    def workspace_project_forge(
+        request: ProjectForgeRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        if not request.confirm_execution:
+            raise HTTPException(status_code=409, detail="EXPLICIT_EXECUTION_CONFIRMATION_REQUIRED")
+        try:
+            ProjectForgeConfig.from_env()
+            brief = ProjectBrief.from_mapping(request.model_dump(exclude={"confirm_execution"}))
+        except ProjectForgeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        session = workspace.create_session("Project Forge: " + brief.name)
+        payload = {
+            "name": brief.name, "objective": brief.objective,
+            "features": list(brief.features),
+            "acceptance_criteria": list(brief.acceptance_criteria),
+            "preferred_stack": list(brief.preferred_stack),
+            "constraints": list(brief.constraints),
+        }
+        task = agent_queue.enqueue(
+            "project_forge", json.dumps(payload, ensure_ascii=False, sort_keys=True),
+            session_id=session["id"],
+        )
+        workspace.add_message(
+            session["id"], "user",
+            "Approved Project Forge execution for: " + brief.name,
+            agent_id="project_forge",
+        )
+        return {
+            "task": task,
+            "session": session,
+            "project": {"name": brief.name, "slug": brief.slug},
+            "authority": "explicit_single_task_approval",
+            "merge_or_deploy": False,
+        }
+
     @app.get("/workspace/tasks")
     def workspace_tasks(limit: int = 50, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         if os.getenv("VAIXLNS_API_TOKEN") is not None:
@@ -490,8 +559,9 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "processed": supervisor.processed,
             "last_error": supervisor.last_error,
             "queue": {state: sum(1 for job in jobs if job["status"] == state) for state in ("queued", "running", "succeeded", "failed")},
-            "handler_mode": "bounded_local_workspace_analysis",
-            "paid_calls_enabled": False,
+            "handler_mode": "local_analysis_plus_approval_gated_project_forge",
+            "project_forge": ProjectForge.configuration_status(),
+            "paid_calls_enabled": bool(os.getenv("VX_OPENHANDS_LLM_API_KEY")),
         }
 
     def _system_integrator_audit(authorization: str | None) -> dict[str, Any]:
