@@ -1,0 +1,6 @@
+# Optional Project Forge worker dependencies.
+# Install all four together so their OpenHands versions remain compatible.
+openhands-sdk
+openhands-tools
+openhands-workspace
+openhands-agent-server
