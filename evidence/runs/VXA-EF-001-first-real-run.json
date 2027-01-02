@@ -1,0 +1,11 @@
+{
+  "record": "VXA-EF-001-RUN-TRIGGER",
+  "version": "0.1.0",
+  "purpose": "Trigger existing read-only GitHub Actions validation workflows on an isolated feature branch.",
+  "source_commit": "a28485896928f7e7b3011d2595bf045fa6866540",
+  "branch": "feat/vxa-ef-001-first-real-run",
+  "scope": "CI validation only",
+  "external_side_effects": "none intended",
+  "promotion": "not authorized",
+  "canonicalization": "not authorized"
+}
