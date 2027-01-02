@@ -27,7 +27,7 @@ class DeveloperToolchainRegistryTests(unittest.TestCase):
 
     def test_project_forge_is_registered_but_not_live_connected(self):
         item = self.tools["vaixlns-project-forge"]
-        self.assertEqual(item["state"], "IMPLEMENTED_TESTS_PENDING_CI")
+        self.assertEqual(item["state"], "CONTRACTS_AND_CI_PASSED_NOT_LIVE_CONNECTED")
         self.assertIn("isolated workspace", item["role"])
         self.assertFalse(self.manifest["verification"]["live_agent_server_connected"])
         self.assertFalse(self.manifest["verification"]["live_project_build_tested"])
