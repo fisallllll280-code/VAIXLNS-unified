@@ -468,7 +468,7 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     ) -> dict[str, Any]:
         require_auth(authorization)
         try:
-            return workspace.run_agent(request.agent_id, request.task, request.session_id)
+            return _run_agent_job(request.agent_id, request.task, request.session_id)
         except KeyError as exc:
             code = str(exc).strip("'")
             status_code = 404 if code in {"AGENT_NOT_FOUND", "SESSION_NOT_FOUND"} else 422
@@ -507,7 +507,7 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
         }
         task = agent_queue.enqueue(
             "project_forge", json.dumps(payload, ensure_ascii=False, sort_keys=True),
-            session_id=session["id"],
+            session_id=session["id"], max_attempts=1,
         )
         workspace.add_message(
             session["id"], "user",
