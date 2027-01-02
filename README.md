@@ -1,5 +1,15 @@
 VAIXLNS Ω∞ — Sovereign Knowledge & Reality Engineering
 
+## AI Project Forge
+
+The IDE now includes an approval-gated Project Forge entry point. It sends a bounded project brief to an isolated OpenHands Agent Server through the existing durable queue, then expects implementation files, tests, a delivery report and a sanitized source archive.
+
+- Open `/ide` and choose **مصنع المشاريع AI**.
+- Configure the optional runtime using [Project Forge setup](docs/ui/VAIXLNS_PROJECT_FORGE_V1.md).
+- Project Forge is disabled until a separately operated sandbox is verified and explicitly enabled.
+- Model inference may incur usage charges; open-source runtime components do not make inference or hosting automatically free.
+- No automatic merge, publish or deployment.
+
 ## Repository IDE & Build Studio
 
 The unified workspace includes a repository-native editor and app starter:
