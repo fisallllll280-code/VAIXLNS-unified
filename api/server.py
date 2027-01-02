@@ -162,3 +162,478 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "snapshot_id": latest.snapshot_id if latest else None,
             "remote_vlns_configured": bool(remote.enabled and remote.base_url),
         }
+
+    @app.get("/events")
+    def events(
+        aggregate_id: str | None = None,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {
+            "events": [event.to_dict() for event in store.events(aggregate_id)],
+            "integrity": store.verify_integrity(),
+        }
+
+    @app.post("/events", status_code=201)
+    def append_event(
+        event: EventRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        result = store.append(**event.model_dump())
+        return result.to_dict()
+
+    @app.post("/snapshots", status_code=201)
+    def save_snapshot(
+        snapshot: SnapshotRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        result = store.save_snapshot(
+            snapshot_id=snapshot.snapshot_id,
+            state=snapshot.state,
+            lineage=snapshot.lineage,
+        )
+        return result.to_dict()
+
+    @app.post("/federation/probe")
+    def federation_probe(
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        config = ServerConfig.from_env("vlns-control")
+        return VLNSServerClient(config).health()
+
+    @app.get("/federation/servers")
+    def federation_servers(
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        manifest = Path(__file__).resolve().parents[1] / "config" / "server_endpoints.v1.json"
+        try:
+            return ServerFederation.from_file(manifest).inventory()
+        except FederationRegistryError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    @app.post("/federation/servers/probe")
+    def federation_servers_probe(
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        manifest = Path(__file__).resolve().parents[1] / "config" / "server_endpoints.v1.json"
+        try:
+            return ServerFederation.from_file(manifest).probe_all()
+        except FederationRegistryError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    # Workspace dashboard and API. Reads remain local-first; all mutation routes
+    # share the same configured API-token guard as the existing runtime.
+    @app.get("/dashboard", response_class=HTMLResponse)
+    def workspace_dashboard() -> HTMLResponse:
+        dashboard_path = Path(__file__).resolve().parents[1] / "workspace" / "dashboard.html"
+        try:
+            return HTMLResponse(dashboard_path.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="WORKSPACE_DASHBOARD_NOT_INSTALLED") from None
+
+    @app.get("/integrations/status")
+    def integrations_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        root_path = Path(__file__).resolve().parents[1]
+        connector_registry = ConnectorRegistry.from_file(root_path / "integrations" / "connector-registry.json")
+        connector_rows = []
+        for spec in connector_registry.list():
+            base_configured = bool(os.getenv(spec.base_url_env))
+            token_configured = bool(os.getenv(spec.auth_token_env)) if spec.auth_token_env else False
+            if not spec.enabled:
+                state = "disabled"
+            elif not base_configured:
+                state = "configuration_missing"
+            else:
+                state = "configured_not_probed"
+            connector_rows.append({
+                "id": spec.connector_id, "name": spec.display_name, "state": state,
+                "mode": spec.mode, "adapter": spec.adapter,
+                "base_url_configured": base_configured,
+                "auth_token_configured": token_configured,
+                "allowed_methods": list(spec.methods), "allowed_paths": list(spec.allowed_paths),
+            })
+        provider_path = root_path / "config" / "ai_provider_connectivity.v1.json"
+        provider_manifest = json.loads(provider_path.read_text(encoding="utf-8"))
+        providers = [{
+            "id": provider["id"], "name": provider["display_name"],
+            "state": "not_connected", "admission": provider.get("admission", "unknown"),
+            "auth_profiles": [{
+                "id": profile["id"], "mode": profile["mode"],
+                "status": profile["status"], "requires_admin_setup": profile["requires_admin_setup"],
+            } for profile in provider.get("auth_profiles", [])],
+        } for provider in provider_manifest.get("providers", [])]
+        return {
+            "connector_policy": {"default": "deny", "writes_enabled": False, "remote_probe_performed": False},
+            "connectors": connector_rows,
+            "providers": providers,
+            "provider_manifest_status": provider_manifest.get("status", "unknown"),
+        }
+
+    @app.get("/tools/library")
+    def tool_library_list(
+        q: str = "",
+        category: str = "",
+        lifecycle: str = "",
+        limit: int = 1000,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return app.state.tool_library.list(
+                query=q, category=category, lifecycle=lifecycle, limit=limit,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/tools/library/{tool_id}")
+    def tool_library_detail(
+        tool_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        tool = app.state.tool_library.get(tool_id)
+        if tool is None:
+            raise HTTPException(status_code=404, detail="TOOL_NOT_FOUND")
+        return {"tool": tool.to_dict()}
+
+    @app.post("/tools/library/execute")
+    def tool_library_execute(
+        request: ToolLibraryExecuteRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return app.state.tool_library.execute(
+                request.tool_id, request.args, request.request_id,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc).strip("'")) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+
+    @app.get("/ai/providers/status")
+    def ai_provider_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"providers": [LocalProvider().status()],
+                "policy": {"default": "deny", "local_only": True,
+                           "paid_calls_enabled": False, "automatic_fallback": False}}
+
+    @app.post("/ai/providers/local/probe")
+    def ai_provider_probe(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return LocalProvider().probe()
+        except ProviderUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+
+    @app.post("/ai/infer")
+    def ai_infer(request: LocalInferenceRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return LocalProvider().infer(request.prompt, request.model)
+        except ProviderUnavailable as exc:
+            code = str(exc)
+            status_code = 503 if code in {"LOCAL_PROVIDER_NOT_CONFIGURED", "LOCAL_PROVIDER_UNREACHABLE"} else 422
+            raise HTTPException(status_code=status_code, detail=code) from None
+
+    @app.get("/workspace/overview")
+    def workspace_overview(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return workspace.overview()
+
+    @app.get("/workspace/sources")
+    def workspace_sources(
+        q: str | None = None,
+        limit: int = 50,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"sources": workspace.list_sources(query=q, limit=limit)}
+
+    @app.get("/workspace/search")
+    def workspace_search(
+        q: str,
+        limit: int = 10,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"query": q, "results": workspace.search(q, limit=limit)}
+
+    @app.post("/workspace/index/rebuild")
+    def workspace_rebuild_index(
+        request: WorkspaceIndexRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return workspace.rebuild_index(extra_roots=request.extra_roots)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/workspace/sessions")
+    def workspace_sessions(
+        limit: int = 50,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"sessions": workspace.list_sessions(limit=limit)}
+
+    @app.post("/workspace/sessions", status_code=201)
+    def workspace_create_session(
+        request: WorkspaceSessionRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            session = workspace.create_session(request.title)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        return {"session": session}
+
+    @app.get("/workspace/sessions/{session_id}")
+    def workspace_session_detail(
+        session_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        result = workspace.session_detail(session_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="SESSION_NOT_FOUND")
+        return result
+
+    @app.post("/workspace/sessions/{session_id}/messages", status_code=201)
+    def workspace_add_message(
+        session_id: str,
+        request: WorkspaceMessageRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return workspace.add_message(session_id, request.role, request.content, request.agent_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="SESSION_NOT_FOUND") from None
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/workspace/agents")
+    def workspace_agents(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"agents": workspace.list_agents()}
+
+    @app.post("/workspace/agents/run")
+    def workspace_run_agent(
+        request: WorkspaceAgentRunRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return workspace.run_agent(request.agent_id, request.task, request.session_id)
+        except KeyError as exc:
+            code = str(exc).strip("'")
+            status_code = 404 if code in {"AGENT_NOT_FOUND", "SESSION_NOT_FOUND"} else 422
+            raise HTTPException(status_code=status_code, detail=code) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/workspace/tasks")
+    def workspace_tasks(limit: int = 50, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"tasks": agent_queue.list(limit=limit)}
+
+    @app.post("/workspace/tasks", status_code=202)
+    def workspace_enqueue_task(request: WorkspaceAgentRunRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        if request.agent_id not in {a["id"] for a in workspace.list_agents()}:
+            raise HTTPException(status_code=404, detail="AGENT_NOT_FOUND")
+        if request.session_id and workspace.session_detail(request.session_id) is None:
+            raise HTTPException(status_code=404, detail="SESSION_NOT_FOUND")
+        try:
+            return {"task": agent_queue.enqueue(request.agent_id, request.task, request.session_id)}
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    @app.get("/workspace/tasks/{task_id}")
+    def workspace_task_detail(task_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        job = agent_queue.get(task_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="TASK_NOT_FOUND")
+        return {"task": job}
+
+    @app.get("/workspace/runtime")
+    def workspace_runtime_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        jobs = agent_queue.list(limit=200)
+        return {
+            "supervisor_running": supervisor.running,
+            "processed": supervisor.processed,
+            "last_error": supervisor.last_error,
+            "queue": {state: sum(1 for job in jobs if job["status"] == state) for state in ("queued", "running", "succeeded", "failed")},
+            "handler_mode": "bounded_local_workspace_analysis",
+            "paid_calls_enabled": False,
+        }
+
+    def _system_integrator_audit(authorization: str | None) -> dict[str, Any]:
+        integrations_snapshot = integrations_status(authorization)
+        providers_snapshot = ai_provider_status(authorization)
+        jobs = agent_queue.list(limit=200)
+        runtime_snapshot = {
+            "supervisor_running": supervisor.running,
+            "processed": supervisor.processed,
+            "last_error": supervisor.last_error,
+            "queue": {state: sum(1 for job in jobs if job["status"] == state)
+                      for state in ("queued", "running", "succeeded", "failed")},
+            "handler_mode": "bounded_local_workspace_analysis",
+            "paid_calls_enabled": False,
+        }
+        return audit_system(
+            root, integrations_snapshot, providers_snapshot,
+            workspace.overview(), runtime_snapshot, workspace.list_agents(),
+        )
+
+    @app.get("/workspace/integrator/audit")
+    def workspace_integrator_audit(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return _system_integrator_audit(authorization)
+
+    @app.post("/workspace/integrator/complete")
+    def workspace_integrator_complete(
+        session_id: str | None = None,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        agents = workspace.list_agents()
+        completion = complete_safe_gaps(workspace, agents, session_id=session_id)
+        return {
+            "completion": completion,
+            "audit": _system_integrator_audit(authorization),
+        }
+
+
+    # Chat-native intake: natural-language prompt + one authorized public URL.
+    @app.post("/workspace/clone/from-chat", status_code=201)
+    def clone_from_chat(
+        request: ChatCloneRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return capture_from_chat(
+                request.prompt, root, authorized=request.authorized,
+                respect_robots=request.respect_robots,
+            )
+        except ChatIntakeError as exc:
+            code = exc.code
+            status_code = 403 if code == "EXPLICIT_SOURCE_AUTHORIZATION_REQUIRED" else 422
+            raise HTTPException(status_code=status_code, detail=code) from None
+
+    @app.get("/chat", response_class=HTMLResponse)
+    def deep_chat() -> HTMLResponse:
+        chat_path = Path(__file__).resolve().parents[1] / "workspace" / "chat.html"
+        try:
+            return HTMLResponse(chat_path.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="DEEP_CHAT_NOT_INSTALLED") from None
+
+    # Repository IDE. Files are read through a strict text allowlist; edits are
+    # staged as durable drafts and only applied through an authenticated action.
+    @app.get("/ide", response_class=HTMLResponse)
+    def repository_ide() -> HTMLResponse:
+        ide_path = Path(__file__).resolve().parents[1] / "workspace" / "ide.html"
+        try:
+            return HTMLResponse(ide_path.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="REPOSITORY_IDE_NOT_INSTALLED") from None
+
+    @app.get("/workspace/editor/tree")
+    def editor_tree(
+        q: str | None = None,
+        limit: int = 300,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return {"files": editor.list_files(query=q, limit=limit), "root": str(root)}
+        except EditorError as exc:
+            raise HTTPException(status_code=422, detail=exc.code) from None
+
+    @app.get("/workspace/editor/file")
+    def editor_read_file(
+        path: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return editor.read_file(path)
+        except EditorError as exc:
+            status_code = 404 if exc.code == "FILE_NOT_FOUND" else 422
+            raise HTTPException(status_code=status_code, detail=exc.code) from None
+
+    @app.get("/workspace/editor/drafts")
+    def editor_list_drafts(
+        limit: int = 50,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"drafts": editor.list_drafts(limit=limit)}
+
+    @app.post("/workspace/editor/drafts", status_code=201)
+    def editor_create_draft(
+        request: EditorDraftRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return {"draft": editor.create_draft(
+                request.path, request.content, request.expected_sha
+            )}
+        except EditorError as exc:
+            status_code = 409 if exc.code == "FILE_CHANGED_SINCE_OPEN" else 422
+            raise HTTPException(status_code=status_code, detail=exc.code) from None
+
+    @app.post("/workspace/editor/drafts/{draft_id}/apply")
+    def editor_apply_draft(
+        draft_id: str,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return {"result": editor.apply_draft(draft_id)}
+        except EditorError as exc:
+            if exc.code == "DRAFT_NOT_FOUND":
+                status_code = 404
+            elif exc.code in {"FILE_CHANGED_SINCE_DRAFT", "DRAFT_NOT_PENDING"}:
+                status_code = 409
+            else:
+                status_code = 422
+            raise HTTPException(status_code=status_code, detail=exc.code) from None
+
+    return app
+
+
+app = create_app()
