@@ -187,6 +187,37 @@ class ProjectForgeTests(unittest.TestCase):
             failed = queue.fail(job["id"], "SAFE_FAILURE_CODE")
             self.assertEqual(failed["status"], "failed")
 
+    def test_worker_restart_does_not_retry_single_attempt_project_forge(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "jobs.db"
+            queue = DurableAgentQueue(path, max_attempts=3)
+            job = queue.enqueue("project_forge", "{}", max_attempts=1)
+            claimed = queue.claim()
+            self.assertEqual(claimed["id"], job["id"])
+            self.assertEqual(claimed["attempts"], 1)
+
+            restarted = DurableAgentQueue(path, max_attempts=3)
+            recovered = restarted.get(job["id"])
+            self.assertEqual(recovered["status"], "failed")
+            self.assertEqual(recovered["error"], "WORKER_RESTARTED_AFTER_FINAL_ATTEMPT")
+            self.assertIsNone(restarted.claim())
+
+    def test_worker_restart_preserves_remaining_attempts_for_retryable_jobs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "jobs.db"
+            queue = DurableAgentQueue(path, max_attempts=3)
+            job = queue.enqueue("ordinary_agent", "{}", max_attempts=3)
+            first = queue.claim()
+            self.assertEqual(first["id"], job["id"])
+            self.assertEqual(first["attempts"], 1)
+
+            restarted = DurableAgentQueue(path, max_attempts=3)
+            recovered = restarted.get(job["id"])
+            self.assertEqual(recovered["status"], "queued")
+            second = restarted.claim()
+            self.assertEqual(second["id"], job["id"])
+            self.assertEqual(second["attempts"], 2)
+
     def test_project_forge_cannot_run_through_local_analysis_handler(self):
         with tempfile.TemporaryDirectory() as directory:
             fabric = WorkspaceFabric(Path(directory) / "workspace.db", directory)
