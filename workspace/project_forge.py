@@ -154,6 +154,8 @@ def build_project_prompt(brief: ProjectBrief, workspace_path: str) -> str:
         "- Run the available formatter, static checks, build and tests. Fix failures and rerun them.\n"
         "- In DELIVERY_REPORT.md record exact commands, pass/fail results, known gaps, and files created. "
         "Never claim a check passed unless you ran it and saw the result.\n"
+        "- After tests pass, create delivery/project-source.zip containing source and documentation, "
+        "excluding secrets, .env files, .git data, caches, and virtual environments.\n"
         "- If an external credential, paid service, domain, or unavailable runtime is required, "
         "use a safe placeholder and document the exact activation step. Never invent credentials.\n\n"
         "SECURITY AND AUTHORITY:\n"
