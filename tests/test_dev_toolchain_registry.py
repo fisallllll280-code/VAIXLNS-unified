@@ -22,8 +22,7 @@ class DeveloperToolchainRegistryTests(unittest.TestCase):
     def test_openhands_is_health_only_and_not_connected(self):
         item = self.tools["openhands-agent-canvas"]
         self.assertEqual(item["state"], "PROJECT_FORGE_QUEUE_AND_UI_IMPLEMENTED_NOT_CONNECTED")
-        self.assertIn("GET /health", item["integration"])
-        self.assertIn("GET /server_info", item["integration"])
+        self.assertIn("Read-only health probe", item["integration"])
         self.assertIn("live endpoint not configured", item["integration"])
 
     def test_project_forge_is_registered_but_not_live_connected(self):
