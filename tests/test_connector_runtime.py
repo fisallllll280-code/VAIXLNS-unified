@@ -1,5 +1,7 @@
 """Contract and security regression tests for the connector runtime."""
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 
 from integrations.connector_runtime.adapters import ConnectorError, ReadOnlyHttpAdapter
 from integrations.connector_runtime.registry import ConnectorRegistry, RegistryError
@@ -82,6 +84,34 @@ class AdapterTests(unittest.TestCase):
         raw.update({"api_key_env": "SUPABASE_ANON_KEY", "api_key_header": "Host"})
         with self.assertRaisesRegex(RegistryError, "INVALID_API_KEY_HEADER"):
             ConnectorRegistry.from_dict({"schema_version": "1.0.0", "connectors": [raw]})
+
+    def test_api_key_header_is_sent_to_allowlisted_local_provider(self):
+        captured = {}
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                captured["api_key"] = self.headers.get("apikey")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"status":"ok"}')
+            def log_message(self, *args):
+                pass
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            raw = manifest()["connectors"][0]
+            raw.update({"api_key_env": "SUPABASE_ANON_KEY", "api_key_header": "apikey"})
+            spec = ConnectorRegistry.from_dict({"schema_version": "1.0.0", "connectors": [raw]}).get("sample-api")
+            base = "http://127.0.0.1:" + str(server.server_port)
+            result = ReadOnlyHttpAdapter(spec, {"API_BASE": base,
+                                                "SUPABASE_ANON_KEY": "local-test-key"}).get_json("/health")
+            self.assertEqual(result, {"status": "ok"})
+            self.assertEqual(captured.get("api_key"), "local-test-key")
+        finally:
+            server.shutdown()
+            thread.join(timeout=2)
+            server.server_close()
 
 
 if __name__ == "__main__":
