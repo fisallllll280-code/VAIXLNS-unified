@@ -22,6 +22,7 @@ from integrations.provider_runtime import LocalProvider, ProviderUnavailable
 from workspace.chat_intake import ChatIntakeError, capture_from_chat
 from workspace.system_integrator import audit_system, complete_safe_gaps
 from tools.tool_library import ToolLibrary
+from integrations.browser_use.gateway import BrowserUseGateway, BrowserUseError
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -79,6 +80,12 @@ class EditorDraftRequest(BaseModel):
     expected_sha: str = Field(default="", max_length=64)
 
 
+class BrowserUseTaskRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=4000)
+    domains: list[str] = Field(min_length=1, max_length=10)
+    max_steps: int = Field(default=12, ge=1, le=12)
+
+
 class ToolLibraryExecuteRequest(BaseModel):
     tool_id: str = Field(min_length=1, max_length=200)
     args: dict[str, Any] = Field(default_factory=dict)
@@ -107,6 +114,12 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     editor = WorkspaceEditor(editor_db, root)
     app.state.workspace_editor = editor
     app.state.tool_library = ToolLibrary(Path(__file__).resolve().parents[1])
+    browser_use_db = Path(os.getenv(
+        "VAIXLNS_BROWSER_USE_DB_PATH",
+        str(Path(db_path).with_name(Path(db_path).stem + ".browser-use.db")),
+    ))
+    browser_use = BrowserUseGateway(browser_use_db)
+    app.state.browser_use_gateway = browser_use
     queue_path = Path(os.getenv("VAIXLNS_AGENT_QUEUE_DB_PATH", str(Path(db_path).with_name(Path(db_path).stem + ".agent-jobs.db"))))
     agent_queue = DurableAgentQueue(queue_path)
     supervisor = AgentSupervisor(agent_queue, workspace.run_agent, poll_seconds=float(os.getenv("VAIXLNS_AGENT_POLL_SECONDS", "1")))
@@ -542,6 +555,45 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             code = exc.code
             status_code = 403 if code == "EXPLICIT_SOURCE_AUTHORIZATION_REQUIRED" else 422
             raise HTTPException(status_code=status_code, detail=code) from None
+
+    @app.get("/browser-use", response_class=HTMLResponse)
+    def browser_use_control_center() -> HTMLResponse:
+        page = Path(__file__).resolve().parents[1] / "workspace" / "browser_use.html"
+        try:
+            return HTMLResponse(page.read_text(encoding="utf-8"))
+        except OSError:
+            raise HTTPException(status_code=404, detail="BROWSER_USE_UI_NOT_INSTALLED") from None
+
+    @app.get("/browser-use/api/status")
+    def browser_use_status(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return browser_use.status()
+
+    @app.post("/browser-use/api/worker/verify")
+    def browser_use_verify_worker(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return browser_use.verify_worker()
+        except BrowserUseError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
+
+    @app.get("/browser-use/api/tasks")
+    def browser_use_tasks(limit: int = 50, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        return {"tasks": browser_use.list_tasks(limit=limit)}
+
+    @app.post("/browser-use/api/tasks", status_code=202)
+    def browser_use_submit_task(
+        request: BrowserUseTaskRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        require_auth(authorization)
+        try:
+            return browser_use.submit(request.task, request.domains, request.max_steps)
+        except BrowserUseError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from None
 
     @app.get("/chat", response_class=HTMLResponse)
     def deep_chat() -> HTMLResponse:
