@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_DOMAIN = re.compile(r"^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}$")
+_DOMAIN = re.compile(r"^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$")
 _MAX_TASK = 4000
 
 
@@ -78,7 +78,22 @@ class BrowserUseGateway:
         return base, token
 
     def status(self) -> dict[str, Any]:
-        config = self._worker_config()
+        try:
+            config = self._worker_config()
+        except BrowserUseError as exc:
+            return {
+                "integration": "browser-use",
+                "upstream": "https://github.com/browser-use/browser-use",
+                "upstream_version_pin": "1.0.12",
+                "license": "MIT",
+                "worker_configured": False,
+                "execution_enabled": False,
+                "state": "CONFIGURATION_REJECTED",
+                "configuration_error": exc.code,
+                "required_worker_controls": [],
+                "policy": {"default": "deny", "mode": "read_only", "writes": False},
+                "note": "Worker URL configuration is invalid; execution remains blocked.",
+            }
         return {
             "integration": "browser-use",
             "upstream": "https://github.com/browser-use/browser-use",
