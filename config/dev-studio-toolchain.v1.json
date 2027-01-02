@@ -144,5 +144,15 @@
     "external_tools": "Each provider must have a scoped adapter, health check, failure tests, license evidence and lifecycle state.",
     "release": "No production deployment or canonical promotion without explicit approval and passing evidence.",
     "agent_execution": "Require a connected isolated Agent Server, per-task scope, disposable workspace, source-pinned task spec, test evidence, independent review and explicit approval. No automatic merge or deployment."
+  },
+  "verification": {
+    "developer_toolchain_registry": "passed",
+    "connector_registry_contract": "passed",
+    "developer_toolchain_policy_tests": "passed",
+    "openhands_read_only_adapter_tests": "passed",
+    "github_actions_run_id": 53246675975,
+    "live_agent_server_connected": false,
+    "agent_execution_tested": false,
+    "canonical": false
   }
 }
