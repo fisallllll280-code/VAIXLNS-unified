@@ -9,7 +9,10 @@
     "default_execution": "disabled_until_adapter_and_sandbox_verified",
     "browser_never_receives_provider_secrets": true,
     "file_mutations": "durable_draft_then_authenticated_apply",
-    "no_auto_deploy": true
+    "no_auto_deploy": true,
+    "agent_dispatch": "disabled_until_isolated_runtime_and_task_contract_verified",
+    "agent_workspace": "ephemeral_branch_or_worktree_only",
+    "auto_merge": false
   },
   "tools": [
     {
@@ -30,9 +33,9 @@
       "upstream": "https://github.com/OpenHands/OpenHands",
       "license": "MIT",
       "license_status": "LICENSE_FILE_VERIFIED",
-      "state": "DISCOVERED_ADAPTER_NOT_CONNECTED",
+      "state": "READ_ONLY_HEALTH_ADAPTER_IMPLEMENTED_NOT_CONNECTED",
       "role": "Multi-agent coding workspace, local/remote/cloud backends, ACP agent clients",
-      "integration": "Connect through the existing OpenHands provider boundary; require isolated workspace and health verification."
+      "integration": "VAIXLNS adapter probes only GET /health and GET /server_info; connect only to a user-controlled isolated Agent Server. Session creation, workspace writes, terminal execution and ACP dispatch remain disabled."
     },
     {
       "id": "openhands-software-agent-sdk",
@@ -99,6 +102,39 @@
       "state": "PROVIDER_DISCOVERED",
       "role": "Builds, previews, deployment status, domains and releases",
       "integration": "Use the existing deployment provider boundary; production promotion stays approval-gated."
+    },
+    {
+      "id": "github-spec-kit",
+      "name": "GitHub Spec Kit",
+      "category": "spec_driven_development",
+      "upstream": "https://github.com/github/spec-kit",
+      "license": "MIT",
+      "license_status": "LICENSE_FILE_VERIFIED",
+      "state": "ASSESSED_NOT_INSTALLED",
+      "role": "Reusable spec-driven workflows, project presets, extensions and agent integration process.",
+      "integration": "Translate specify/plan/tasks outputs into VAIXLNS contracts and proof obligations; all execution remains under VX policy and review."
+    },
+    {
+      "id": "github-dependabot",
+      "name": "GitHub Dependabot",
+      "category": "dependency_automation",
+      "upstream": "https://github.com/dependabot/dependabot-core",
+      "license": "GitHub-managed service; no source copied",
+      "license_status": "SERVICE_CONFIGURATION",
+      "state": "CONFIG_FILE_PRESENT_ACTIVATION_UNVERIFIED",
+      "role": "Weekly dependency and GitHub Actions update pull requests.",
+      "integration": "Existing .github/dependabot.yml covers pip and GitHub Actions weekly; PRs only, no auto-merge."
+    },
+    {
+      "id": "mini-swe-agent",
+      "name": "mini-SWE-agent",
+      "category": "sandboxed_coding_worker_candidate",
+      "upstream": "https://github.com/SWE-agent/mini-swe-agent",
+      "license": "UNVERIFIED_IN_THIS_REVIEW",
+      "license_status": "LICENSE_REVIEW_REQUIRED",
+      "state": "CANDIDATE_NOT_ADMITTED",
+      "role": "Minimal coding-agent worker suitable for isolated benchmark evaluation.",
+      "integration": "Do not install or copy source until license evidence is verified; if evaluated, run only in disposable sandbox with bounded repository access and no production credentials."
     }
   ],
   "acceptance": {
@@ -106,6 +142,7 @@
     "agent_runtime": "Real Agent Server health check, isolated workspace, bounded tools and traceable events.",
     "app_builder": "Generate a project scaffold, preview it, run tests, and preserve generated source as drafts until approved.",
     "external_tools": "Each provider must have a scoped adapter, health check, failure tests, license evidence and lifecycle state.",
-    "release": "No production deployment or canonical promotion without explicit approval and passing evidence."
+    "release": "No production deployment or canonical promotion without explicit approval and passing evidence.",
+    "agent_execution": "Require a connected isolated Agent Server, per-task scope, disposable workspace, source-pinned task spec, test evidence, independent review and explicit approval. No automatic merge or deployment."
   }
 }
