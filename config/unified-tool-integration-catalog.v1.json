@@ -1,0 +1,402 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "VAIXLNS-UNIFIED-TOOL-INTEGRATION-001",
+  "status": "PROPOSED_DISCOVERY_CATALOG",
+  "policy": {
+    "default": "deny",
+    "initial_mode": "read_only",
+    "writes_enabled": false,
+    "unattended_execution": false,
+    "credential_storage": "forbidden_in_repository",
+    "secret_logging": false,
+    "provider_success_is_not_task_success": true,
+    "admission_requires": [
+      "provider_identity_verified",
+      "capability_contract",
+      "least_privilege_scope",
+      "adapter_tested",
+      "audit_evidence",
+      "explicit_authority_for_side_effects"
+    ]
+  },
+  "integrations": [
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "source_control",
+      "capabilities": [
+        "repository",
+        "pull_request",
+        "issues",
+        "actions"
+      ],
+      "source": "mcp__GitHub",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Registered provider; GitHub API operations require per-capability authorization."
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "category": "deployment",
+      "capabilities": [
+        "projects",
+        "deployments",
+        "domains",
+        "logs"
+      ],
+      "source": "mcp__Vercel",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Team access currently not confirmed; no deploy capability admitted."
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "category": "database",
+      "capabilities": [
+        "projects",
+        "SQL",
+        "auth",
+        "storage",
+        "functions"
+      ],
+      "source": "mcp__Supabase",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Organization visible; no projects returned during discovery."
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "category": "knowledge",
+      "capabilities": [
+        "search",
+        "pages",
+        "databases"
+      ],
+      "source": "mcp__Notion",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Workspace connector; write actions require explicit approval."
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "category": "communications",
+      "capabilities": [
+        "search",
+        "read",
+        "draft",
+        "send"
+      ],
+      "source": "mcp__Gmail",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Message sending is excluded from initial admission."
+    },
+    {
+      "id": "firecrawl",
+      "name": "Firecrawl",
+      "category": "research",
+      "capabilities": [
+        "search",
+        "scrape",
+        "crawl"
+      ],
+      "source": "mcp__Firecrawl",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Crawl scope and robots policy must be enforced."
+    },
+    {
+      "id": "product-hunt",
+      "name": "Product Hunt",
+      "category": "research",
+      "capabilities": [
+        "products",
+        "launches",
+        "makers"
+      ],
+      "source": "mcp__Product_Hunt",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Research and discovery only."
+    },
+    {
+      "id": "mcpjam",
+      "name": "MCPJam",
+      "category": "mcp_governance",
+      "capabilities": [
+        "servers",
+        "tools",
+        "evaluations",
+        "connections"
+      ],
+      "source": "mcp__MCPJam",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Server reachability observed; registry/install records not present."
+    },
+    {
+      "id": "floot",
+      "name": "Floot",
+      "category": "app_factory",
+      "capabilities": [
+        "projects",
+        "app builds",
+        "deployments"
+      ],
+      "source": "mcp__Floot",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Build/deploy actions require isolated project and explicit approval."
+    },
+    {
+      "id": "openai-platform",
+      "name": "OpenAI Platform",
+      "category": "model_platform",
+      "capabilities": [
+        "API key setup",
+        "platform operations"
+      ],
+      "source": "mcp__OpenAI_Platform",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Credential setup remains user-controlled."
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "category": "design",
+      "capabilities": [
+        "designs",
+        "docs",
+        "presentations"
+      ],
+      "source": "mcp__Canva",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Design mutations require approval."
+    },
+    {
+      "id": "descript",
+      "name": "Descript",
+      "category": "media",
+      "capabilities": [
+        "audio",
+        "video",
+        "transcription",
+        "editing"
+      ],
+      "source": "mcp__Descript",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Media changes require approval."
+    },
+    {
+      "id": "tinyfish",
+      "name": "TinyFish",
+      "category": "browser_automation",
+      "capabilities": [
+        "web search",
+        "page read",
+        "browser workflows"
+      ],
+      "source": "mcp__TinyFish",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Browser actions constrained to user-directed workflows."
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "category": "browser",
+      "capabilities": [
+        "read tabs",
+        "control connected browser in Work mode"
+      ],
+      "source": "mcp__Browser",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Browser control is not admitted to unattended automation."
+    },
+    {
+      "id": "booking-com",
+      "name": "Booking.com",
+      "category": "travel",
+      "capabilities": [
+        "stays",
+        "attractions",
+        "rental cars"
+      ],
+      "source": "mcp__Booking_com",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Bookings and purchases excluded from unattended execution."
+    },
+    {
+      "id": "best-buy",
+      "name": "Best Buy",
+      "category": "commerce",
+      "capabilities": [
+        "product discovery",
+        "availability",
+        "accessories"
+      ],
+      "source": "mcp__Best_Buy",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Purchases excluded; product research only."
+    },
+    {
+      "id": "powerbox",
+      "name": "Powerbox",
+      "category": "communications_mcp",
+      "capabilities": [
+        "email MCP",
+        "draft attachment workflows"
+      ],
+      "source": "external:powerboxemail/powerbox",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Official repository not yet inspected or integrated."
+    },
+    {
+      "id": "cloudflare-code-mode",
+      "name": "Cloudflare Code Mode",
+      "category": "mcp_execution",
+      "capabilities": [
+        "search",
+        "execute",
+        "docs",
+        "whoami"
+      ],
+      "source": "external:cloudflare/mcp",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "No Cloudflare credentials, deployment, or live MCP connection."
+    },
+    {
+      "id": "openhands",
+      "name": "OpenHands",
+      "category": "agent_runtime",
+      "capabilities": [
+        "agent canvas",
+        "agent server"
+      ],
+      "source": "external:OpenHands",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Runtime adapter and live health evidence not admitted."
+    },
+    {
+      "id": "google-calendar",
+      "name": "Google Calendar",
+      "category": "calendar",
+      "capabilities": [
+        "calendar read and event operations"
+      ],
+      "source": "mcp__Google_Calendar",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Event writes require explicit approval."
+    },
+    {
+      "id": "outlook",
+      "name": "Microsoft Outlook",
+      "category": "communications_calendar",
+      "capabilities": [
+        "email and calendar"
+      ],
+      "source": "mcp__Microsoft_Outlook_Email; mcp__Microsoft_Outlook_Calendar",
+      "discovery_state": "REGISTERED_DISCOVERY_ONLY",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Sending and event mutations excluded from initial admission."
+    }
+  ]
+}
