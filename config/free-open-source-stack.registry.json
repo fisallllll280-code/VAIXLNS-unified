@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "VAIXLNS-FREE-OPEN-SOURCE-STACK-2027-01-02",
+  "state": "experimental",
+  "policy": {
+    "default_decision": "DENY",
+    "self_host_first": true,
+    "no_mass_install": true,
+    "no_secrets_in_repository": true,
+    "no_external_connection_without_explicit_configuration": true,
+    "no_canonical_promotion_without_independent_evidence": true
+  },
+  "candidates": [
+    {
+      "id": "mcphub",
+      "name": "MCPHub",
+      "repository": "https://github.com/samanhappy/mcphub",
+      "license_evidence": "Apache-2.0 LICENSE file inspected",
+      "decision": "DO_NOT_ADOPT_DUPLICATE",
+      "state": "ASSESSED",
+      "reason": "VAIXLNS-unified already contains infra/vx_gateway, integrations/mcp_server.py, capability policy, and MCP contract tests. A second gateway would duplicate routing and authority boundaries.",
+      "next_gate": "Reconsider only if a measured missing capability cannot be added safely to the existing gateway."
+    },
+    {
+      "id": "activepieces",
+      "name": "Activepieces",
+      "repository": "https://github.com/activepieces/activepieces",
+      "license_evidence": "Repository LICENSE identifies MIT outside packages/ee and separately licensed enterprise directories",
+      "decision": "DEFER_OPTIONAL_EXTERNAL_SERVICE",
+      "state": "ASSESSED",
+      "reason": "A separate visual automation service may be useful, but VAIXLNS already owns workflow sequencing, connector admission, policy, replay, and evidence. No service deployment or account connection is justified before a concrete workflow gap is demonstrated.",
+      "next_gate": "Evaluate a sandbox-only read-only task handoff with a capability-scoped adapter and no automatic triggers."
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "repository": "https://github.com/langchain-ai/langgraph",
+      "license_evidence": "MIT LICENSE file inspected",
+      "decision": "DO_NOT_ADOPT_DUPLICATE",
+      "state": "ASSESSED",
+      "reason": "Existing VX runtime and supervisor are the orchestration authority. Adding a second graph orchestrator risks split state and policy bypass.",
+      "next_gate": "Use only as a comparative test fixture if a specific state-machine limitation is evidenced."
+    },
+    {
+      "id": "cognee",
+      "name": "Cognee",
+      "repository": "https://github.com/topoteretes/cognee",
+      "license_evidence": "Apache-2.0 LICENSE file inspected",
+      "decision": "DEFER_MEMORY_BENCHMARK",
+      "state": "ASSESSED",
+      "reason": "VAIXLNS already has memory/durable_fabric.py, knowledge indexing, provenance, and evidence structures. Replacing them would create migration and source-of-truth risk.",
+      "next_gate": "Benchmark retrieval quality and lineage against a frozen VAIXLNS fixture; do not make Cognee a canonical source of truth."
+    },
+    {
+      "id": "langfuse",
+      "name": "Langfuse",
+      "repository": "https://github.com/langfuse/langfuse",
+      "license_evidence": "MIT outside documented EE directories; EE directories use a separate license",
+      "decision": "IMPLEMENT_OPTIONAL_OTLP_BRIDGE",
+      "state": "IMPLEMENTED_DISABLED",
+      "reason": "Adds optional trace/evaluation observability without replacing VX execution, policy, or evidence authority. The bridge is disabled unless explicitly enabled and configured.",
+      "next_gate": "Configure credentials outside source control, run a controlled non-sensitive trace, verify redaction and retention, then record live evidence. No trace delivery is claimed yet."
+    },
+    {
+      "id": "shadcn-admin",
+      "name": "shadcn-admin",
+      "repository": "https://github.com/satnaing/shadcn-admin",
+      "license_evidence": "MIT LICENSE file inspected",
+      "decision": "DO_NOT_ADOPT_DUPLICATE_UI",
+      "state": "ASSESSED",
+      "reason": "VAIXLNS-unified already has workspace/dashboard.html, workspace/ide.html, and repository-native UI routes. Copying a second dashboard would fragment navigation and maintenance.",
+      "next_gate": "Borrow individual MIT-licensed patterns only after a documented accessibility and usability comparison."
+    }
+  ],
+  "verification": {
+    "repository_inspection": "completed",
+    "upstream_license_file_inspection": "completed_for_all_candidates",
+    "runtime_credentials_configured": false,
+    "external_service_connected": false,
+    "live_trace_verified": false,
+    "tests": "pending_ci",
+    "canonical": false
+  }
+}
