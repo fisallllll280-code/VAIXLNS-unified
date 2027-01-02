@@ -1,4 +1,9 @@
 import unittest
+import tempfile
+from pathlib import Path
+
+from workspace.agent_runtime import DurableAgentQueue
+from workspace.fabric import WorkspaceFabric
 
 from workspace.project_forge import (
     ProjectBrief,
@@ -165,6 +170,28 @@ class ProjectForgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ProjectForgeError, "PROJECT_BRIEF_JSON_INVALID"):
             forge.run_json("{broken")
 
+
+    def test_brief_size_is_bounded_for_durable_queue(self):
+        with self.assertRaisesRegex(ProjectForgeError, "PROJECT_BRIEF_TOO_LARGE"):
+            ProjectBrief.from_mapping({
+                "name": "Big", "objective": "x" * 3900,
+                "features": ["feature"] * 20,
+            })
+
+    def test_project_forge_jobs_are_single_attempt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            queue = DurableAgentQueue(Path(directory) / "jobs.db", max_attempts=3)
+            job = queue.enqueue("project_forge", "{}", max_attempts=1)
+            self.assertEqual(job["max_attempts"], 1)
+            queue.claim()
+            failed = queue.fail(job["id"], "SAFE_FAILURE_CODE")
+            self.assertEqual(failed["status"], "failed")
+
+    def test_project_forge_cannot_run_through_local_analysis_handler(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fabric = WorkspaceFabric(Path(directory) / "workspace.db", directory)
+            with self.assertRaisesRegex(PermissionError, "PROJECT_FORGE_REQUIRES_APPROVED_QUEUE"):
+                fabric.run_agent("project_forge", "unapproved task")
 
 if __name__ == "__main__":
     unittest.main()
