@@ -14,11 +14,82 @@
       "adapter": "readonly-http-json",
       "base_url_env": "VAIXLNS_CONNECTOR_BASE_URL",
       "auth_token_env": "VAIXLNS_CONNECTOR_TOKEN",
-      "allowed_hosts": ["127.0.0.1", "localhost", "::1"],
-      "allowed_paths": ["/health", "/status"],
-      "methods": ["GET"],
+      "allowed_hosts": [
+        "127.0.0.1",
+        "localhost",
+        "::1"
+      ],
+      "allowed_paths": [
+        "/health",
+        "/status"
+      ],
+      "methods": [
+        "GET"
+      ],
       "timeout_seconds": 3,
       "max_response_bytes": 1000000,
+      "enabled": false,
+      "mode": "read-only"
+    },
+    {
+      "id": "firecrawl-api",
+      "display_name": "Firecrawl API",
+      "adapter": "readonly-http-json",
+      "base_url_env": "FIRECRAWL_API_BASE_URL",
+      "auth_token_env": "FIRECRAWL_API_TOKEN",
+      "allowed_hosts": [
+        "api.firecrawl.dev"
+      ],
+      "allowed_paths": [
+        "/v2/team/credit-usage"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "timeout_seconds": 8,
+      "max_response_bytes": 500000,
+      "enabled": false,
+      "mode": "read-only"
+    },
+    {
+      "id": "supabase-api",
+      "display_name": "Supabase Project API",
+      "adapter": "readonly-http-json",
+      "base_url_env": "SUPABASE_API_BASE_URL",
+      "auth_token_env": "SUPABASE_ACCESS_TOKEN",
+      "api_key_env": "SUPABASE_PUBLISHABLE_KEY",
+      "api_key_header": "apikey",
+      "allowed_hosts": [
+        "*.supabase.co"
+      ],
+      "allowed_paths": [
+        "/auth/v1/health"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "timeout_seconds": 8,
+      "max_response_bytes": 500000,
+      "enabled": false,
+      "mode": "read-only"
+    },
+    {
+      "id": "vercel-api",
+      "display_name": "Vercel API",
+      "adapter": "readonly-http-json",
+      "base_url_env": "VERCEL_API_BASE_URL",
+      "auth_token_env": "VERCEL_API_TOKEN",
+      "allowed_hosts": [
+        "api.vercel.com"
+      ],
+      "allowed_paths": [
+        "/v2/user"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "timeout_seconds": 8,
+      "max_response_bytes": 500000,
       "enabled": false,
       "mode": "read-only"
     }
