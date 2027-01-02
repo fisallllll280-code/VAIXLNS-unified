@@ -33,9 +33,9 @@
       "upstream": "https://github.com/OpenHands/OpenHands",
       "license": "MIT",
       "license_status": "LICENSE_FILE_VERIFIED",
-      "state": "READ_ONLY_HEALTH_ADAPTER_IMPLEMENTED_NOT_CONNECTED",
+      "state": "PROJECT_FORGE_QUEUE_AND_UI_IMPLEMENTED_NOT_CONNECTED",
       "role": "Multi-agent coding workspace, local/remote/cloud backends, ACP agent clients",
-      "integration": "VAIXLNS adapter probes only GET /health and GET /server_info; connect only to a user-controlled isolated Agent Server. Session creation, workspace writes, terminal execution and ACP dispatch remain disabled."
+      "integration": "VAIXLNS Project Forge submits explicitly approved tasks to a separately operated isolated Agent Server. Read-only health probe and task polling are implemented; live endpoint not configured."
     },
     {
       "id": "openhands-software-agent-sdk",
@@ -44,9 +44,9 @@
       "upstream": "https://github.com/OpenHands/software-agent-sdk",
       "license": "MIT",
       "license_status": "LICENSE_FILE_VERIFIED",
-      "state": "DISCOVERED_ADAPTER_NOT_CONNECTED",
+      "state": "SDK_ADAPTER_IMPLEMENTED_NOT_CONNECTED",
       "role": "Agent sessions, tools, workspaces, REST/WebSocket Agent Server",
-      "integration": "Use Agent Server API behind VAIXLNS identity, policy, evidence and approval."
+      "integration": "Optional SDK adapter builds projects in a unique remote workspace after health, secret, sandbox-attestation and explicit approval gates. No live run has been performed."
     },
     {
       "id": "github-mcp-server",
@@ -135,6 +135,17 @@
       "state": "CANDIDATE_NOT_ADMITTED",
       "role": "Minimal coding-agent worker suitable for isolated benchmark evaluation.",
       "integration": "Do not install or copy source until license evidence is verified; if evaluated, run only in disposable sandbox with bounded repository access and no production credentials."
+    },
+    {
+      "id": "vaixlns-project-forge",
+      "name": "VAIXLNS Project Forge",
+      "category": "project_generation",
+      "upstream": "internal://workspace/project_forge",
+      "license": "VAIXLNS repository license",
+      "license_status": "INTERNAL_COMPONENT",
+      "state": "IMPLEMENTED_TESTS_PENDING_CI",
+      "role": "Turn a project brief into a complete implementation, tests, delivery report and sanitized source archive in an isolated workspace.",
+      "integration": "Uses the existing durable agent queue, WorkspaceFabric sessions, VX approval boundary, OpenHands SDK and Agent Server. No automatic merge or deployment."
     }
   ],
   "acceptance": {
@@ -143,7 +154,8 @@
     "app_builder": "Generate a project scaffold, preview it, run tests, and preserve generated source as drafts until approved.",
     "external_tools": "Each provider must have a scoped adapter, health check, failure tests, license evidence and lifecycle state.",
     "release": "No production deployment or canonical promotion without explicit approval and passing evidence.",
-    "agent_execution": "Require a connected isolated Agent Server, per-task scope, disposable workspace, source-pinned task spec, test evidence, independent review and explicit approval. No automatic merge or deployment."
+    "agent_execution": "Require a connected isolated Agent Server, per-task scope, disposable workspace, source-pinned task spec, test evidence, independent review and explicit approval. No automatic merge or deployment.",
+    "project_forge": "Build requested features in an isolated workspace, run checks and tests, create DELIVERY_REPORT.md and delivery/project-source.zip; require explicit per-task approval and independent review."
   },
   "verification": {
     "developer_toolchain_registry": "passed",
@@ -153,6 +165,9 @@
     "github_actions_run_id": 53246675975,
     "live_agent_server_connected": false,
     "agent_execution_tested": false,
-    "canonical": false
+    "canonical": false,
+    "project_forge_unit_tests": "pending_ci",
+    "live_project_build_tested": false,
+    "agent_dispatch_requires_explicit_approval": true
   }
 }
