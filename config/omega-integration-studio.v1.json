@@ -3,7 +3,10 @@
   "id": "VAIXLNS-OMEGA-INTEGRATION-EXECUTION-STUDIO-001",
   "name": "VAIXLNS Ω∞ Integration & Execution Studio",
   "scope": "all",
-  "runtime_targets": ["local", "cloud"],
+  "runtime_targets": [
+    "local",
+    "cloud"
+  ],
   "approval_policy": "each",
   "execution_mode": "plan-only",
   "policy": {
@@ -22,38 +25,149 @@
     "canonical_promotion_requires_separate_authority": true
   },
   "existing_components": [
-    {"id": "connector-runtime", "path": "integrations/connector_runtime", "role": "read-only connector registry and HTTP JSON adapter", "reuse": true},
-    {"id": "connector-registry", "path": "integrations/connector-registry.json", "role": "connector policy manifest", "reuse": true},
-    {"id": "repository-ide", "path": "workspace/ide.html", "role": "existing unified repository interface", "reuse": true},
-    {"id": "project-forge", "path": "workspace/project_forge.py", "role": "approval-gated isolated project generation", "reuse": true},
-    {"id": "durable-agent-queue", "path": "workspace/agent_runtime.py", "role": "durable task queue and bounded retry policy", "reuse": true},
-    {"id": "openhands-readiness", "path": "intelligence/openhands_agent_server_adapter.py", "role": "read-only Agent Server readiness probe", "reuse": true},
-    {"id": "toolchain-registry", "path": "config/dev-studio-toolchain.v1.json", "role": "existing toolchain catalog", "reuse": true}
+    {
+      "id": "connector-runtime",
+      "path": "integrations/connector_runtime",
+      "role": "read-only connector registry and HTTP JSON adapter",
+      "reuse": true
+    },
+    {
+      "id": "connector-registry",
+      "path": "integrations/connector-registry.json",
+      "role": "connector policy manifest",
+      "reuse": true
+    },
+    {
+      "id": "repository-ide",
+      "path": "workspace/ide.html",
+      "role": "existing unified repository interface",
+      "reuse": true
+    },
+    {
+      "id": "project-forge",
+      "path": "workspace/project_forge.py",
+      "role": "approval-gated isolated project generation",
+      "reuse": true
+    },
+    {
+      "id": "durable-agent-queue",
+      "path": "workspace/agent_runtime.py",
+      "role": "durable task queue and bounded retry policy",
+      "reuse": true
+    },
+    {
+      "id": "openhands-readiness",
+      "path": "intelligence/openhands_agent_server_adapter.py",
+      "role": "read-only Agent Server readiness probe",
+      "reuse": true
+    },
+    {
+      "id": "toolchain-registry",
+      "path": "config/dev-studio-toolchain.v1.json",
+      "role": "existing toolchain catalog",
+      "reuse": true
+    },
+    {
+      "id": "provider-readonly-adapters",
+      "path": "integrations/connector_runtime/adapters.py",
+      "role": "disabled-by-default Firecrawl, Supabase and Vercel read-only HTTP adapters",
+      "reuse": true
+    }
   ],
   "workstreams": [
-    {"id": "federated-integration-link-compiler", "owner": "ARC-X", "mode": "inventory-and-plan", "status": "planned"},
-    {"id": "bounded-adaptive-evolution-planner", "owner": "ARC-X", "mode": "bounded-proposals-only", "status": "planned"},
-    {"id": "universal-model-gateway", "owner": "ARC-X", "mode": "provider-inventory-no-fallback", "status": "planned"},
-    {"id": "bounded-self-provisioning-compute-fabric", "owner": "ARC-X", "mode": "capacity-plan-no-provisioning", "status": "planned"},
-    {"id": "authorized-web-clone-studio", "owner": "VAIXLNS", "mode": "authorized-capture-and-rebuild", "status": "planned"},
-    {"id": "marketplace-adapters", "owner": "VAIXLNS", "mode": "read-only-search-first", "status": "planned"},
-    {"id": "weather-data-and-maps", "owner": "VAIXLNS", "mode": "read-only-api-and-map-layer-inventory", "status": "blocked_on_provider_credentials"}
+    {
+      "id": "federated-integration-link-compiler",
+      "owner": "ARC-X",
+      "mode": "inventory-and-plan",
+      "status": "repository_contracts_implemented"
+    },
+    {
+      "id": "bounded-adaptive-evolution-planner",
+      "owner": "ARC-X",
+      "mode": "bounded-proposals-only",
+      "status": "planned"
+    },
+    {
+      "id": "universal-model-gateway",
+      "owner": "ARC-X",
+      "mode": "provider-inventory-no-fallback",
+      "status": "planned"
+    },
+    {
+      "id": "bounded-self-provisioning-compute-fabric",
+      "owner": "ARC-X",
+      "mode": "capacity-plan-no-provisioning",
+      "status": "planned"
+    },
+    {
+      "id": "authorized-web-clone-studio",
+      "owner": "VAIXLNS",
+      "mode": "authorized-capture-and-rebuild",
+      "status": "planned"
+    },
+    {
+      "id": "marketplace-adapters",
+      "owner": "VAIXLNS",
+      "mode": "read-only-search-first",
+      "status": "planned"
+    },
+    {
+      "id": "weather-data-and-maps",
+      "owner": "VAIXLNS",
+      "mode": "read-only-api-and-map-layer-inventory",
+      "status": "blocked_on_provider_credentials"
+    }
   ],
   "providers": [
-    {"id": "github", "adapter_state": "connected_tool_available", "live_repo_test": "repository_read_confirmed"},
-    {"id": "etsy", "adapter_state": "connected_tool_available", "live_repo_test": "search_and_display_tested_in_chat_only"},
-    {"id": "xweather", "adapter_state": "not_available_in_current_connector_catalog", "live_repo_test": "not_tested"},
-    {"id": "firecrawl", "adapter_state": "connected_tool_available", "live_repo_test": "not_tested_by_this_studio"},
-    {"id": "supabase", "adapter_state": "connected_tool_available", "live_repo_test": "not_tested_by_this_studio"},
-    {"id": "vercel", "adapter_state": "connected_tool_available", "live_repo_test": "not_tested_by_this_studio"},
-    {"id": "openhands-agent-server", "adapter_state": "adapter_implemented_endpoint_unconfigured", "live_repo_test": "readiness_probe_implemented_not_live_connected"}
+    {
+      "id": "github",
+      "adapter_state": "connected_tool_available",
+      "live_repo_test": "repository_read_confirmed"
+    },
+    {
+      "id": "etsy",
+      "adapter_state": "connected_tool_available",
+      "live_repo_test": "search_and_display_tested_in_chat_only"
+    },
+    {
+      "id": "xweather",
+      "adapter_state": "not_available_in_current_connector_catalog",
+      "live_repo_test": "not_tested"
+    },
+    {
+      "id": "firecrawl",
+      "adapter_state": "registered_disabled_read_only",
+      "live_repo_test": "not_tested_by_this_studio"
+    },
+    {
+      "id": "supabase",
+      "adapter_state": "registered_disabled_read_only",
+      "live_repo_test": "not_tested_by_this_studio"
+    },
+    {
+      "id": "vercel",
+      "adapter_state": "registered_disabled_read_only",
+      "live_repo_test": "not_tested_by_this_studio"
+    },
+    {
+      "id": "openhands-agent-server",
+      "adapter_state": "adapter_implemented_endpoint_unconfigured",
+      "live_repo_test": "readiness_probe_implemented_not_live_connected"
+    }
   ],
   "verification": {
     "manifest_is_source_of_truth_for_studio_policy": true,
     "remote_provider_connections_verified": false,
     "local_runtime_tested": false,
     "cloud_runtime_tested": false,
-    "ui_wired": false,
+    "ui_wired": true,
     "canonical": false
-  }
+  },
+  "next_gates": [
+    "configure_provider_secrets_server_side",
+    "obtain_per_action_approval_for_each_live_probe",
+    "run_local_runtime_contract",
+    "run_cloud_runtime_contract",
+    "independent_security_and_evidence_review"
+  ]
 }
