@@ -23,6 +23,7 @@ on:
       - "config/omega-integration-studio.v1.json"
       - "tests/test_omega_integration_studio.py"
       - "tests/test_omega_integration_api.py"
+      - "tests/test_connector_runtime.py"
       - "tests/test_api_server.py"
       - "docs/platform/VAIXLNS_OMEGA_INTEGRATION_EXECUTION_STUDIO_V1.md"
   pull_request:
@@ -63,6 +64,8 @@ jobs:
         run: python -c "import json; json.load(open('config/dev-studio-toolchain.v1.json', encoding='utf-8'))"
       - name: Validate connector registry
         run: python -m integrations.connector_runtime.cli validate
+      - name: Run provider connector security contracts
+        run: python -m unittest discover -s tests -p "test_connector_runtime.py" -v
       - name: Run developer toolchain policy tests
         run: python -m unittest tests.test_dev_toolchain_registry -v
       - name: Run OpenHands read-only adapter tests
