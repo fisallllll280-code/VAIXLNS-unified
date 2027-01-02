@@ -484,6 +484,33 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             require_auth(authorization)
         return ProjectForge.configuration_status()
 
+    @app.post("/workspace/project-forge/probe")
+    def project_forge_probe(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Authenticated, read-only live readiness probe; grants no execution authority."""
+        require_auth(authorization)
+        try:
+            config = ProjectForgeConfig.from_env()
+        except ProjectForgeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+        from intelligence.openhands_agent_server_adapter import OpenHandsAgentServerAdapter
+        probe = OpenHandsAgentServerAdapter(
+            base_url=config.agent_server_url,
+            session_api_key=config.session_api_key,
+            timeout_seconds=10,
+        ).probe()
+        return {
+            "configuration": {
+                "configured": True,
+                "enabled": True,
+                "sandbox_attested": True,
+                "llm_model_configured": bool(config.llm_model),
+                "secrets_present": True,
+            },
+            "agent_server": probe,
+            "execution_authority": "none",
+            "read_only": True,
+        }
+
     @app.post("/workspace/project-forge", status_code=202)
     def workspace_project_forge(
         request: ProjectForgeRequest,
