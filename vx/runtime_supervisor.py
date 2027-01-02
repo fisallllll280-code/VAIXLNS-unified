@@ -99,13 +99,17 @@ class VXSupervisor:
         self,
         op: Operation,
         *,
+        executor: Optional[Handler] = None,
         additional_verifier: Optional[Verifier] = None,
     ) -> Mapping[str, Any]:
         if op.phase is not Phase.AUTHORIZED:
             raise RuntimeError("execution requires authorization")
+        if executor is not None and not callable(executor):
+            raise TypeError("EXECUTOR_NOT_CALLABLE")
         op.transition(Phase.EXECUTING, "execute_start")
         try:
-            result = dict(self.executor(op))
+            selected_executor = executor if executor is not None else self.executor
+            result = dict(selected_executor(op))
             verified = self.verifier(op, result)
             if additional_verifier is not None:
                 verified = verified and additional_verifier(op, result)
