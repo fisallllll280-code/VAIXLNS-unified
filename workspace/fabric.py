@@ -99,6 +99,7 @@ class WorkspaceFabric:
             ("ui_observer", "UI Observer", "summarize available workspace screens and workflow states", ["dashboard", "workflow visibility", "accessibility"]),
             ("test_engineer", "Test Engineer", "recommend targeted regression tests from changed components", ["test planning", "regression coverage", "failure cases"]),
             ("workflow_coordinator", "Workflow Coordinator", "sequence bounded review stages and preserve provenance", ["orchestration", "handoffs", "status tracking"]),
+            ("project_forge", "Project Forge", "build complete projects in an explicitly attested isolated OpenHands workspace", ["specification", "implementation", "tests", "delivery evidence"]),
         ]
         with self._connect() as db:
             for agent_id, name, role, skills in agents:
