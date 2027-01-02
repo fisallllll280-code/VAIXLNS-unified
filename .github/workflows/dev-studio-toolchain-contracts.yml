@@ -9,6 +9,16 @@ on:
       - "docs/integrations/GLOBAL_AUTODEV_FEDERATION_V1.md"
       - "tests/test_dev_toolchain_registry.py"
       - "tests/test_openhands_agent_server_adapter.py"
+      - "workspace/project_forge.py"
+      - "workspace/fabric.py"
+      - "workspace/agent_runtime.py"
+      - "tests/test_project_forge.py"
+      - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
+      - "workspace/project_forge.py"
+      - "workspace/fabric.py"
+      - "workspace/agent_runtime.py"
+      - "tests/test_project_forge.py"
+      - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
       - ".github/workflows/dev-studio-toolchain-contracts.yml"
   pull_request:
     paths:
@@ -39,3 +49,5 @@ jobs:
         run: python -m unittest tests.test_dev_toolchain_registry -v
       - name: Test OpenHands read-only health adapter
         run: python -m unittest tests.test_openhands_agent_server_adapter -v
+      - name: Test Project Forge contracts
+        run: python -m unittest tests.test_project_forge -v
