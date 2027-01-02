@@ -24,6 +24,7 @@ from workspace.system_integrator import audit_system, complete_safe_gaps
 from tools.tool_library import ToolLibrary
 from telemetry.langfuse_bridge import configure_langfuse_exporter
 from workspace.project_forge import ProjectBrief, ProjectForge, ProjectForgeConfig, ProjectForgeError
+from integration_studio.planner import build_plan as build_omega_integration_plan, PlanError as OmegaPlanError
 
 
 DB_PATH = Path(os.getenv("VAIXLNS_DB_PATH", "var/vaixlns/events.db"))
@@ -483,6 +484,24 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
         if os.getenv("VAIXLNS_API_TOKEN") is not None:
             require_auth(authorization)
         return ProjectForge.configuration_status()
+
+    @app.get("/workspace/integration-studio/status")
+    def omega_integration_studio_status(
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        """Authenticated read-only snapshot of the Ω∞ integration plan."""
+        require_auth(authorization)
+        try:
+            report = build_omega_integration_plan()
+        except OmegaPlanError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+        report["api"] = {
+            "read_only": True,
+            "provider_calls_performed": False,
+            "remote_writes_performed": False,
+            "execution_authority": "none",
+        }
+        return report
 
     @app.post("/workspace/project-forge/probe")
     def project_forge_probe(authorization: str | None = Header(default=None)) -> dict[str, Any]:
