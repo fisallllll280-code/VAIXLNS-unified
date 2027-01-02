@@ -15,7 +15,7 @@ permissions:
 jobs:
   python-structural-scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout isolated feature branch
         uses: actions/checkout@v4
@@ -24,6 +24,15 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile scanner
-        run: python -m py_compile codebase_intelligence/scanner.py
+        run: python -m py_compile codebase_intelligence/scanner.py codebase_intelligence/__main__.py
       - name: Run focused scanner tests
         run: python -m unittest discover -s tests -p "test_codebase_intelligence.py" -v
+      - name: Build read-only graph of VAIXLNS repository
+        run: python -m codebase_intelligence . --output artifacts/vaixlns-codebase-graph.json
+      - name: Preserve graph as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vaixlns-codebase-graph
+          path: artifacts/vaixlns-codebase-graph.json
+          if-no-files-found: error
+          retention-days: 14
