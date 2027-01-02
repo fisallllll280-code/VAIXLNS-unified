@@ -47,3 +47,5 @@ jobs:
         run: python -m unittest tests.test_dev_toolchain_registry -v
       - name: Run OpenHands read-only adapter tests
         run: python -m unittest tests.test_openhands_agent_server_adapter -v
+
+# The developer-federation registry and its verification receipt are validated in this same contract job.
