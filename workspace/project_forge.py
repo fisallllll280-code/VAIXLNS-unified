@@ -56,7 +56,7 @@ class ProjectBrief:
     def from_mapping(cls, value: object) -> "ProjectBrief":
         if not isinstance(value, dict):
             raise ProjectForgeError("PROJECT_BRIEF_MUST_BE_AN_OBJECT")
-        return cls(
+        brief = cls(
             name=_text(value.get("name"), "name", 80),
             objective=_text(value.get("objective"), "objective", 4000),
             features=_items(value.get("features", []), "features"),
@@ -64,6 +64,13 @@ class ProjectBrief:
             preferred_stack=_items(value.get("preferred_stack", []), "preferred_stack", 12),
             constraints=_items(value.get("constraints", []), "constraints"),
         )
+        if len(json.dumps({
+            "name": brief.name, "objective": brief.objective,
+            "features": brief.features, "acceptance_criteria": brief.acceptance_criteria,
+            "preferred_stack": brief.preferred_stack, "constraints": brief.constraints,
+        }, ensure_ascii=False).encode("utf-8")) > 3800:
+            raise ProjectForgeError("PROJECT_BRIEF_TOO_LARGE")
+        return brief
 
     @property
     def slug(self) -> str:
