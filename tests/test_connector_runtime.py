@@ -67,6 +67,22 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ConnectorError, "INVALID_BASE_URL"):
             ReadOnlyHttpAdapter(self.spec, {"API_BASE": "https://user:pass@127.0.0.1"}).get_json("/health")
 
+    def test_supabase_api_key_header_is_supported_without_exposing_value(self):
+        raw = manifest()["connectors"][0]
+        raw.update({"api_key_env": "SUPABASE_ANON_KEY", "api_key_header": "apikey",
+                    "allowed_hosts": ["*.supabase.co"]})
+        spec = ConnectorRegistry.from_dict({"schema_version": "1.0.0", "connectors": [raw]}).get("sample-api")
+        adapter = ReadOnlyHttpAdapter(spec, {"API_BASE": "https://demo.supabase.co",
+                                             "SUPABASE_ANON_KEY": "never-print-this"})
+        self.assertEqual(adapter.spec.api_key_header, "apikey")
+        self.assertNotIn("never-print-this", repr(adapter.spec))
+
+    def test_api_key_header_is_allowlisted(self):
+        raw = manifest()["connectors"][0]
+        raw.update({"api_key_env": "SUPABASE_ANON_KEY", "api_key_header": "Host"})
+        with self.assertRaisesRegex(RegistryError, "INVALID_API_KEY_HEADER"):
+            ConnectorRegistry.from_dict({"schema_version": "1.0.0", "connectors": [raw]})
+
 
 if __name__ == "__main__":
     unittest.main()
