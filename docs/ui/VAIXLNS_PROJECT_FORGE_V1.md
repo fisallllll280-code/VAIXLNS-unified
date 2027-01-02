@@ -62,6 +62,14 @@ Use HTTPS for remote Agent Servers. HTTP is accepted only for loopback addresses
 
 The sandbox attestation is an operator assertion, not an automated proof of isolation. Do not enable Project Forge until the deployment boundary has been independently checked.
 
+## Agent Server deployment
+
+The Agent Server is a separate service and must be provisioned before Project Forge can execute a real build. Follow the security and operations runbook:
+
+- [OpenHands Agent Server Operations v1](../integrations/OPENHANDS_AGENT_SERVER_OPERATIONS_V1.md)
+
+Install `requirements-project-forge.txt` in the VAIXLNS worker environment. Separately install the OpenHands Agent Server package set on the dedicated Agent Server host, configure its session API key and stable encryption key, and start the service under a restricted OS account. Do not assume that installing the VAIXLNS worker dependencies starts or provisions the remote Agent Server.
+
 ## Run from the VAIXLNS IDE
 
 1. Start the VAIXLNS API and open `/ide`.
