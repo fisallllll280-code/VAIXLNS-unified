@@ -95,13 +95,21 @@ class VXSupervisor:
         op.transition(Phase.AUTHORIZED if allowed else Phase.FAILED, "authorize", {"allowed": allowed})
         return allowed
 
-    def execute(self, op: Operation) -> Mapping[str, Any]:
+    def execute(
+        self,
+        op: Operation,
+        *,
+        additional_verifier: Optional[Verifier] = None,
+    ) -> Mapping[str, Any]:
         if op.phase is not Phase.AUTHORIZED:
             raise RuntimeError("execution requires authorization")
         op.transition(Phase.EXECUTING, "execute_start")
         try:
             result = dict(self.executor(op))
-            if self.verifier(op, result):
+            verified = self.verifier(op, result)
+            if additional_verifier is not None:
+                verified = verified and additional_verifier(op, result)
+            if verified:
                 op.transition(Phase.VERIFIED, "verify", result)
             else:
                 op.transition(Phase.FAILED, "verify_failed", result)
