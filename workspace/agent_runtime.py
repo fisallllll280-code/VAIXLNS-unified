@@ -16,7 +16,18 @@ class DurableAgentQueue:
         with self._connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS agent_jobs (id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, task TEXT NOT NULL, session_id TEXT, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL, result_json TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, completed_at TEXT)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_agent_jobs_status_created ON agent_jobs(status,created_at)")
-            db.execute("UPDATE agent_jobs SET status='queued',updated_at=?,started_at=NULL WHERE status='running'",(_now(),))
+            now = _now()
+            interrupted = db.execute(
+                "SELECT id,attempts,max_attempts FROM agent_jobs WHERE status='running'"
+            ).fetchall()
+            for row in interrupted:
+                status = "queued" if row["attempts"] < row["max_attempts"] else "failed"
+                error = None if status == "queued" else "WORKER_RESTARTED_AFTER_FINAL_ATTEMPT"
+                completed_at = now if status == "failed" else None
+                db.execute(
+                    "UPDATE agent_jobs SET status=?,error=?,updated_at=?,started_at=NULL,completed_at=? WHERE id=?",
+                    (status, error, now, completed_at, row["id"]),
+                )
     @contextmanager
     def _connect(self):
         db=sqlite3.connect(self.path,timeout=30,check_same_thread=False)
@@ -42,7 +53,9 @@ class DurableAgentQueue:
     def claim(self):
         with self._lock,self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row=db.execute("SELECT * FROM agent_jobs WHERE status='queued' ORDER BY created_at,id LIMIT 1").fetchone()
+            row=db.execute(
+                "SELECT * FROM agent_jobs WHERE status='queued' AND attempts<max_attempts ORDER BY created_at,id LIMIT 1"
+            ).fetchone()
             if row is None: db.commit(); return None
             now=_now()
             db.execute("UPDATE agent_jobs SET status='running',attempts=attempts+1,started_at=?,updated_at=? WHERE id=? AND status='queued'",(now,now,row["id"]))
