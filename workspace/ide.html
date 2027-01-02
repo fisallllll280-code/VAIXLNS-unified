@@ -39,7 +39,7 @@ main{max-width:1800px;margin:auto;padding:14px}.toolbar{display:flex;gap:7px;ali
    <div class="statusbar"><span id="language">Plain text</span><span id="digest">SHA-256: —</span><span id="draftState">لا توجد مسودة</span></div>
   </section>
   <aside class="panel right">
-   <div class="side-tabs"><button class="active" data-pane="tools">الأدوات</button><button data-pane="drafts">المسودات</button><button data-pane="builder">بناء برنامج</button></div>
+   <div class="side-tabs"><button class="active" data-pane="tools">الأدوات</button><button data-pane="drafts">المسودات</button><button data-pane="builder">قالب سريع</button><button data-pane="project-forge">مصنع المشاريع AI</button></div>
    <div class="panel-body">
     <div id="pane-tools" class="side-pane"><div class="warning">كتالوج قدرات ومراجع مفتوحة المصدر. وجود الأداة في القائمة لا يعني أنها مثبتة أو متصلة.</div><div id="toolCatalog"></div></div>
     <div id="pane-drafts" class="side-pane" hidden><div class="toolbar"><button id="refreshDrafts">تحديث المسودات</button></div><div id="draftList" class="draft-list"></div></div>
@@ -50,6 +50,21 @@ main{max-width:1800px;margin:auto;padding:14px}.toolbar{display:flex;gap:7px;ali
       <button id="generateStarter" class="primary" style="margin-top:8px">إنشاء ملفات البداية</button>
       <div id="builderMessage" class="message"></div>
       <div class="warning">القالب ملف HTML واحد مع CSS وJavaScript داخليين. أضف ملفات أو مكونات أخرى من المحرر بعد إنشائه.</div>
+    </div>
+    <div id="pane-project-forge" class="side-pane" hidden>
+      <strong>VAIXLNS Project Forge</strong>
+      <p class="muted">عامل برمجي ينشئ مشروعاً كاملاً ويختبره داخل مساحة OpenHands معزولة. لا يدمج ولا ينشر.</p>
+      <div id="forgeConfig" class="warning">جارٍ فحص إعداد محرك البرمجة…</div>
+      <label class="sub">اسم المشروع</label><input id="forgeName" maxlength="80" placeholder="مثال: منصة إدارة الوكالة" style="width:100%">
+      <label class="sub">الهدف والمتطلبات الأساسية</label><textarea id="forgeObjective" maxlength="4000" rows="4" placeholder="اشرح المشروع والنتيجة المطلوبة بالتفصيل…" style="width:100%"></textarea>
+      <label class="sub">الميزات (كل ميزة في سطر)</label><textarea id="forgeFeatures" rows="3" placeholder="لوحة تحكم&#10;إدارة المستخدمين&#10;تقارير"></textarea>
+      <label class="sub">معايير القبول والاختبار (كل معيار في سطر)</label><textarea id="forgeCriteria" rows="3" placeholder="تعمل جميع الصفحات&#10;تنجح الاختبارات"></textarea>
+      <label class="sub">التقنيات المفضلة (كل تقنية في سطر)</label><input id="forgeStack" placeholder="مثال: FastAPI, React, PostgreSQL" style="width:100%">
+      <label class="sub">قيود إضافية (كل قيد في سطر)</label><textarea id="forgeConstraints" rows="2" placeholder="مجاني قدر الإمكان، عربي RTL…"></textarea>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0"><input id="forgeApproval" type="checkbox" style="margin-top:5px"><span>أوافق على تشغيل الوكيل البرمجي لهذه المهمة داخل الـ Sandbox المعزول. قد يستهلك استخدام النموذج موارد أو رسوماً حسب مزود الخدمة.</span></label>
+      <button id="runProjectForge" class="primary" style="margin-top:8px">ابدأ بناء المشروع واختباره</button>
+      <div id="forgeMessage" class="message" aria-live="polite"></div>
+      <div class="warning">يلزم إعداد OpenHands Agent Server ومفتاح مزود النموذج في مخزن أسرار الخادم. لا تضع المفاتيح هنا أو في المستودع.</div>
     </div>
    </div>
   </aside>
@@ -106,10 +121,15 @@ async function createStarter(){
   message('أُنشئت مسودات مشروع متعدد الملفات. لم تُطبّق تلقائياً.','ok');await loadDrafts();await loadTree($('fileSearch').value);
  }catch(e){$('builderMessage').textContent='تم إنشاء '+created.length+' مسودات قبل التوقف: '+e.message;message('توقف إنشاء القالب عند أول خطأ. راجع المسودات الموجودة.','error');await loadDrafts()}
 }
+function lines(id){return $(id).value.split(/\\r?\\n|,/).map(x=>x.trim()).filter(Boolean)}
+async function loadProjectForgeStatus(){try{const d=await api('/workspace/project-forge/status');$('forgeConfig').textContent=d.configured?'محرك OpenHands مضبوط · نموذج: '+(d.llm_model_configured?'جاهز':'غير محدد'):'المحرك غير جاهز: '+(d.reason||'إعداد ناقص');$('forgeConfig').style.color=d.configured?'#77d6bd':'#f0c878'}catch(e){$('forgeConfig').textContent='تعذر فحص المحرك: '+e.message}}
+async function pollProjectForge(taskId){try{const d=await api('/workspace/tasks/'+encodeURIComponent(taskId));const t=d.task||{};if(t.status==='succeeded'){const r=t.result||{};$('forgeMessage').textContent='انتهى تشغيل الوكيل. الحالة: '+(r.status||'راجع النتيجة')+' · مساحة المشروع: '+(r.workspace_path||'غير متاحة')+' · محادثة OpenHands: '+(r.conversation_id||'غير متاحة')+'. افتح Agent Canvas لمراجعة الملفات وتقرير التسليم.';return}if(t.status==='failed'){$('forgeMessage').textContent='توقف التنفيذ: '+(t.error||'خطأ غير محدد');return}$('forgeMessage').textContent='حالة المهمة: '+(t.status||'قيد الانتظار')+' · المحاولات: '+(t.attempts||0);window.setTimeout(()=>pollProjectForge(taskId),4000)}catch(e){$('forgeMessage').textContent='تعذر متابعة المهمة: '+e.message}}
+async function startProjectForge(){if(!$('forgeApproval').checked){$('forgeMessage').textContent='يجب تأكيد تشغيل هذه المهمة أولاً.';return}const name=$('forgeName').value.trim(),objective=$('forgeObjective').value.trim();if(name.length<2||objective.length<10){$('forgeMessage').textContent='أدخل اسماً ووصفاً تفصيلياً للمشروع.';return}const button=$('runProjectForge');button.disabled=true;$('forgeMessage').textContent='جارٍ إرسال مهمة البناء إلى طابور VAIXLNS…';try{const d=await api('/workspace/project-forge',{method:'POST',body:JSON.stringify({name,objective,features:lines('forgeFeatures'),acceptance_criteria:lines('forgeCriteria'),preferred_stack:lines('forgeStack'),constraints:lines('forgeConstraints'),confirm_execution:true})});$('forgeMessage').textContent='تم تسجيل المهمة: '+d.task.id+' · مساحة مستقلة · لا دمج ولا نشر.';pollProjectForge(d.task.id)}catch(e){$('forgeMessage').textContent='لم تبدأ المهمة: '+e.message}finally{button.disabled=false}}
+$('runProjectForge').onclick=startProjectForge;
 $('applyToken').onclick=()=>{apiToken=$('apiToken').value;loadTree($('fileSearch').value);loadDrafts();loadTools();$('health').textContent='تم تطبيق الرمز لهذه الصفحة فقط'};
 $('refreshTree').onclick=()=>loadTree($('fileSearch').value);$('fileSearch').oninput=()=>loadTree($('fileSearch').value);$('newFile').onclick=()=>{const p=prompt('مسار الملف النسبي داخل المستودع (مثال: apps/demo/index.html)');if(p)newFile(p)};$('saveDraft').onclick=saveDraft;$('applyDraft').onclick=applyDraft;$('refreshDrafts').onclick=loadDrafts;$('starterApp').onclick=()=>{document.querySelector('[data-pane="builder"]').click()};$('generateStarter').onclick=createStarter;
 document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-pane]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.side-pane').forEach(x=>x.hidden=x.id!=='pane-'+b.dataset.pane)});
 $('fallback').addEventListener('input',changed);
-initMonaco();loadTree();loadDrafts();loadTools();api('/health').then(d=>$('health').textContent=d.ok?'API متاح':'API غير جاهز').catch(e=>$('health').textContent='API: '+e.message);
+initMonaco();loadTree();loadDrafts();loadTools();loadProjectForgeStatus();api('/health').then(d=>$('health').textContent=d.ok?'API متاح':'API غير جاهز').catch(e=>$('health').textContent='API: '+e.message);
 </script>
 </body></html>
