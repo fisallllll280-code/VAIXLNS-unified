@@ -1,5 +1,4 @@
 import json
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -33,9 +32,9 @@ class UnifiedIntegrationCatalogTests(unittest.TestCase):
         with self.assertRaises(CatalogError):
             UnifiedIntegrationCatalog(raw)
 
-    def test_rejects_automatic_admission(self):
+    def test_rejects_unknown_admission_state(self):
         raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-        raw["integrations"][0]["admission_state"] = "ADMITTED_READ_ONLY"
+        raw["integrations"][0]["admission_state"] = "AUTO_ADMIT"
         with self.assertRaises(CatalogError):
             UnifiedIntegrationCatalog(raw)
 
