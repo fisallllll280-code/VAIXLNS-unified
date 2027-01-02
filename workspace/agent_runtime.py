@@ -28,14 +28,16 @@ class DurableAgentQueue:
                 yield db
         finally:
             db.close()
-    def enqueue(self, agent_id: str, task: str, session_id: str | None = None) -> dict[str,Any]:
+    def enqueue(self, agent_id: str, task: str, session_id: str | None = None, max_attempts: int | None = None) -> dict[str,Any]:
         agent_id=agent_id.strip(); task=task.strip()
         if not agent_id: raise ValueError("AGENT_ID_REQUIRED")
         if not task: raise ValueError("TASK_REQUIRED")
         if len(task)>4000: raise ValueError("TASK_TOO_LONG")
+        attempts_limit = self.max_attempts if max_attempts is None else int(max_attempts)
+        if attempts_limit < 1 or attempts_limit > self.max_attempts: raise ValueError("MAX_ATTEMPTS_OUT_OF_RANGE")
         job_id,now=str(uuid.uuid4()),_now()
         with self._lock,self._connect() as db:
-            db.execute("INSERT INTO agent_jobs(id,agent_id,task,session_id,status,attempts,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",(job_id,agent_id,task,session_id,"queued",0,self.max_attempts,now,now))
+            db.execute("INSERT INTO agent_jobs(id,agent_id,task,session_id,status,attempts,max_attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",(job_id,agent_id,task,session_id,"queued",0,attempts_limit,now,now))
         return self.get(job_id)
     def claim(self):
         with self._lock,self._connect() as db:
