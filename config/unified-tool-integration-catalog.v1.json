@@ -397,6 +397,149 @@
       "writes_enabled": false,
       "approval_required": true,
       "notes": "Sending and event mutations excluded from initial admission."
+    },
+    {
+      "id": "daybreak-defense-factory",
+      "name": "Daybreak Defense Factory",
+      "category": "security",
+      "capabilities": [
+        "security scans",
+        "findings",
+        "investigations",
+        "workflow runs"
+      ],
+      "source": "mcp__Daybreak_Defense_Factory",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Security scans are isolated to authorized workspace scope; no scans launched by catalog."
+    },
+    {
+      "id": "avito-ma",
+      "name": "Avito.ma",
+      "category": "commerce_marketplace",
+      "capabilities": [
+        "classified listings for vehicles",
+        "property",
+        "phones",
+        "home",
+        "fashion"
+      ],
+      "source": "mcp__Avito_ma",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Discovery only; contact, purchase, or listing actions require separate approval."
+    },
+    {
+      "id": "chatgpt-ads-manager",
+      "name": "ChatGPT Ads Manager",
+      "category": "advertising",
+      "capabilities": [
+        "ad accounts",
+        "campaigns",
+        "groups",
+        "ads",
+        "performance"
+      ],
+      "source": "mcp__ChatGPT_Ads_Manager",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Account changes, campaign publishing, and spend changes remain blocked."
+    },
+    {
+      "id": "consensus",
+      "name": "Consensus",
+      "category": "research",
+      "capabilities": [
+        "peer-reviewed paper search",
+        "evidence synthesis"
+      ],
+      "source": "mcp__Consensus",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Research only; citations and source quality must be retained."
+    },
+    {
+      "id": "data-insights",
+      "name": "Data",
+      "category": "analytics",
+      "capabilities": [
+        "product and business data analysis"
+      ],
+      "source": "mcp__Data",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Read-only analysis until source scope and data permissions are verified."
+    },
+    {
+      "id": "shop",
+      "name": "Shop",
+      "category": "commerce",
+      "capabilities": [
+        "product discovery and shopping recommendations"
+      ],
+      "source": "mcp__Shop",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Purchases and checkout are not admitted."
+    },
+    {
+      "id": "automations",
+      "name": "Automations",
+      "category": "automation",
+      "capabilities": [
+        "reminders",
+        "recurring summaries",
+        "scheduled searches",
+        "conditional checks"
+      ],
+      "source": "mcp__Automations",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "Scheduling or external notifications require explicit approval."
+    },
+    {
+      "id": "rhythm-ai-personality-tuner",
+      "name": "Rhythm AI Personality Tuner",
+      "category": "configuration",
+      "capabilities": [
+        "assistant tone and style configuration"
+      ],
+      "source": "mcp__Rhythm_AI_Personality_Tuner",
+      "discovery_state": "DISCOVERED",
+      "runtime_state": "NOT_CONNECTED_OR_NOT_VERIFIED",
+      "admission_state": "NOT_ADMITTED",
+      "execution_mode": "READ_ONLY_PROPOSED",
+      "writes_enabled": false,
+      "approval_required": true,
+      "notes": "User preference configuration only; no system execution authority."
     }
   ]
 }
