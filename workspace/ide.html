@@ -39,7 +39,7 @@ main{max-width:1800px;margin:auto;padding:14px}.toolbar{display:flex;gap:7px;ali
    <div class="statusbar"><span id="language">Plain text</span><span id="digest">SHA-256: —</span><span id="draftState">لا توجد مسودة</span></div>
   </section>
   <aside class="panel right">
-   <div class="side-tabs"><button class="active" data-pane="tools">الأدوات</button><button data-pane="drafts">المسودات</button><button data-pane="builder">قالب سريع</button><button data-pane="project-forge">مصنع المشاريع AI</button></div>
+   <div class="side-tabs"><button class="active" data-pane="tools">الأدوات</button><button data-pane="drafts">المسودات</button><button data-pane="builder">قالب سريع</button><button data-pane="project-forge">مصنع المشاريع AI</button><button data-pane="omega">Ω∞ Integration Studio</button></div>
    <div class="panel-body">
     <div id="pane-tools" class="side-pane"><div class="warning">كتالوج قدرات ومراجع مفتوحة المصدر. وجود الأداة في القائمة لا يعني أنها مثبتة أو متصلة.</div><div id="toolCatalog"></div></div>
     <div id="pane-drafts" class="side-pane" hidden><div class="toolbar"><button id="refreshDrafts">تحديث المسودات</button></div><div id="draftList" class="draft-list"></div></div>
@@ -50,6 +50,18 @@ main{max-width:1800px;margin:auto;padding:14px}.toolbar{display:flex;gap:7px;ali
       <button id="generateStarter" class="primary" style="margin-top:8px">إنشاء ملفات البداية</button>
       <div id="builderMessage" class="message"></div>
       <div class="warning">القالب ملف HTML واحد مع CSS وJavaScript داخليين. أضف ملفات أو مكونات أخرى من المحرر بعد إنشائه.</div>
+    </div>
+    <div id="pane-omega" class="side-pane" hidden>
+      <strong>VAIXLNS Ω∞ Integration &amp; Execution Studio</strong>
+      <p class="muted">لوحة قراءة موحّدة لخطة التكامل، المكوّنات المعاد استخدامها، وحالة موفّري الخدمة. لا تنفّذ اتصالات أو تغييرات عن بُعد.</p>
+      <div class="toolbar"><button id="refreshOmega" class="primary">تحديث الخطة</button><span id="omegaMode" class="pill">PLAN ONLY</span></div>
+      <div id="omegaSummary" class="warning" aria-live="polite">جارٍ تحميل الخطة…</div>
+      <h4>مسارات ARC-X</h4><div id="omegaWorkstreams" class="tool-grid"></div>
+      <h4>المكوّنات المعاد استخدامها</h4><div id="omegaComponents" class="draft-list"></div>
+      <h4>الموفّرون والتكاملات</h4><div id="omegaProviders" class="draft-list"></div>
+      <h4>بوابات الجاهزية التالية</h4><ol id="omegaGates"></ol>
+      <div class="warning">كل اتصال أو إجراء خارجي يحتاج موافقة منفصلة. لا توجد صلاحية تنفيذ أو نشر أو دمج من هذه اللوحة.</div>
+      <div id="omegaMessage" class="message" aria-live="polite"></div>
     </div>
     <div id="pane-project-forge" class="side-pane" hidden>
       <strong>VAIXLNS Project Forge</strong>
@@ -122,6 +134,31 @@ async function createStarter(){
  }catch(e){$('builderMessage').textContent='تم إنشاء '+created.length+' مسودات قبل التوقف: '+e.message;message('توقف إنشاء القالب عند أول خطأ. راجع المسودات الموجودة.','error');await loadDrafts()}
 }
 function lines(id){return $(id).value.split(/\r?\n|,/).map(x=>x.trim()).filter(Boolean)}
+function omegaCard(title, detail, state){
+ const card=document.createElement('div');card.className='tool-card';
+ const heading=document.createElement('strong');heading.textContent=title;
+ const badge=document.createElement('span');badge.className='pill';badge.textContent=state||'مسجل';
+ const body=document.createElement('p');body.textContent=detail||'—';
+ card.append(heading,badge,body);return card;
+}
+async function loadOmegaStudio(){
+ const summary=$('omegaSummary');summary.textContent='جارٍ قراءة سجل الخطة…';
+ try{
+  const d=await api('/workspace/integration-studio/status');
+  $('omegaMode').textContent=d.execution_mode.toUpperCase();
+  summary.textContent='النطاق: '+d.scope+' · التشغيل: '+d.runtime_targets.join(' + ')+' · سياسة الموافقة: '+d.approval_policy+' · الموصلات: '+d.repository_inventory.connector_registry_entries+' · كتالوج الأدوات: '+d.repository_inventory.toolchain_catalog_entries+' · الاتصالات الحية: لم تُفحص.';
+  const streams=$('omegaWorkstreams');streams.replaceChildren();
+  (d.workstreams||[]).forEach(x=>streams.append(omegaCard(x.id,x.owner+' · '+x.mode,x.status+' / '+x.execution_authority)));
+  const components=$('omegaComponents');components.replaceChildren();
+  (d.repository_inventory.reused_components||[]).forEach(x=>components.append(omegaCard(x.name||x.id,x.path||x.description||'',x.status||'إعادة استخدام')));
+  const providers=$('omegaProviders');providers.replaceChildren();
+  (d.providers||[]).forEach(x=>providers.append(omegaCard(x.name||x.id,x.note||x.reason||x.state||'حالة موثّقة في السجل',x.state||'غير متحقق')));
+  const gates=$('omegaGates');gates.replaceChildren();
+  (d.next_gates||[]).forEach(x=>{const li=document.createElement('li');li.textContent=x;gates.append(li)});
+  $('omegaMessage').textContent='تم تحميل الخطة من ملفات المستودع فقط. لا توجد عمليات اتصال أو كتابة خارجية.';
+ }catch(e){summary.textContent='تعذر تحميل الخطة: '+e.message;$('omegaMessage').textContent='تحقق من صلاحية API والنسخة المنشورة من الخادم.'}
+}
+$('refreshOmega').onclick=loadOmegaStudio;
 async function loadProjectForgeStatus(){try{const d=await api('/workspace/project-forge/status');$('forgeConfig').textContent=d.configured?'محرك OpenHands مضبوط · نموذج: '+(d.llm_model_configured?'جاهز':'غير محدد'):'المحرك غير جاهز: '+(d.reason||'إعداد ناقص');$('forgeConfig').style.color=d.configured?'#77d6bd':'#f0c878'}catch(e){$('forgeConfig').textContent='تعذر فحص المحرك: '+e.message}}
 async function pollProjectForge(taskId){try{const d=await api('/workspace/tasks/'+encodeURIComponent(taskId));const t=d.task||{};if(t.status==='succeeded'){const r=t.result||{};$('forgeMessage').textContent='انتهى تشغيل الوكيل. الحالة: '+(r.status||'راجع النتيجة')+' · مساحة المشروع: '+(r.workspace_path||'غير متاحة')+' · محادثة OpenHands: '+(r.conversation_id||'غير متاحة')+'. افتح Agent Canvas لمراجعة الملفات وتقرير التسليم.';return}if(t.status==='failed'){$('forgeMessage').textContent='توقف التنفيذ: '+(t.error||'خطأ غير محدد');return}$('forgeMessage').textContent='حالة المهمة: '+(t.status||'قيد الانتظار')+' · المحاولات: '+(t.attempts||0);window.setTimeout(()=>pollProjectForge(taskId),4000)}catch(e){$('forgeMessage').textContent='تعذر متابعة المهمة: '+e.message}}
 async function startProjectForge(){if(!$('forgeApproval').checked){$('forgeMessage').textContent='يجب تأكيد تشغيل هذه المهمة أولاً.';return}const name=$('forgeName').value.trim(),objective=$('forgeObjective').value.trim();if(name.length<2||objective.length<10){$('forgeMessage').textContent='أدخل اسماً ووصفاً تفصيلياً للمشروع.';return}const button=$('runProjectForge');button.disabled=true;$('forgeMessage').textContent='جارٍ إرسال مهمة البناء إلى طابور VAIXLNS…';try{const d=await api('/workspace/project-forge',{method:'POST',body:JSON.stringify({name,objective,features:lines('forgeFeatures'),acceptance_criteria:lines('forgeCriteria'),preferred_stack:lines('forgeStack'),constraints:lines('forgeConstraints'),confirm_execution:true})});$('forgeMessage').textContent='تم تسجيل المهمة: '+d.task.id+' · مساحة مستقلة · لا دمج ولا نشر.';pollProjectForge(d.task.id)}catch(e){$('forgeMessage').textContent='لم تبدأ المهمة: '+e.message}finally{button.disabled=false}}
@@ -130,6 +167,6 @@ $('applyToken').onclick=()=>{apiToken=$('apiToken').value;loadTree($('fileSearch
 $('refreshTree').onclick=()=>loadTree($('fileSearch').value);$('fileSearch').oninput=()=>loadTree($('fileSearch').value);$('newFile').onclick=()=>{const p=prompt('مسار الملف النسبي داخل المستودع (مثال: apps/demo/index.html)');if(p)newFile(p)};$('saveDraft').onclick=saveDraft;$('applyDraft').onclick=applyDraft;$('refreshDrafts').onclick=loadDrafts;$('starterApp').onclick=()=>{document.querySelector('[data-pane="builder"]').click()};$('generateStarter').onclick=createStarter;
 document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-pane]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.side-pane').forEach(x=>x.hidden=x.id!=='pane-'+b.dataset.pane)});
 $('fallback').addEventListener('input',changed);
-initMonaco();loadTree();loadDrafts();loadTools();loadProjectForgeStatus();api('/health').then(d=>$('health').textContent=d.ok?'API متاح':'API غير جاهز').catch(e=>$('health').textContent='API: '+e.message);
+initMonaco();loadTree();loadDrafts();loadTools();loadProjectForgeStatus();loadOmegaStudio();api('/health').then(d=>$('health').textContent=d.ok?'API متاح':'API غير جاهز').catch(e=>$('health').textContent='API: '+e.message);
 </script>
 </body></html>
