@@ -90,8 +90,8 @@ def build_plan(root: Path = ROOT) -> dict[str, Any]:
         "next_gates": [
             "validate_repo_manifests",
             "run_contract_tests",
-            "wire_read_only_status_api_and_dashboard",
-            "test_each_provider_with_per_action_approval",
+            "configure_provider_secrets_server_side",
+            "obtain_per_action_approval_for_each_live_probe",
             "validate_local_runtime",
             "validate_cloud_runtime",
             "independent_security_and_evidence_review",
