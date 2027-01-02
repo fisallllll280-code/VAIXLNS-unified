@@ -24,6 +24,8 @@ class ConnectorSpec:
     adapter: str
     base_url_env: str
     auth_token_env: str | None
+    api_key_env: str | None
+    api_key_header: str | None
     allowed_hosts: tuple[str, ...]
     allowed_paths: tuple[str, ...]
     methods: tuple[str, ...]
@@ -78,6 +80,14 @@ class ConnectorRegistry:
         token_env = row.get("auth_token_env")
         if token_env is not None and (not isinstance(token_env, str) or not _ENV.fullmatch(token_env)):
             raise RegistryError("INVALID_AUTH_TOKEN_ENV")
+        api_key_env = row.get("api_key_env")
+        if api_key_env is not None and (not isinstance(api_key_env, str) or not _ENV.fullmatch(api_key_env)):
+            raise RegistryError("INVALID_API_KEY_ENV")
+        api_key_header = row.get("api_key_header")
+        if api_key_env is not None and api_key_header not in {"apikey", "x-api-key"}:
+            raise RegistryError("INVALID_API_KEY_HEADER")
+        if api_key_env is None and api_key_header is not None:
+            raise RegistryError("API_KEY_HEADER_WITHOUT_ENV")
         hosts = row.get("allowed_hosts")
         paths = row.get("allowed_paths")
         methods = row.get("methods")
@@ -102,8 +112,8 @@ class ConnectorRegistry:
             raise RegistryError("DISPLAY_NAME_REQUIRED")
         return ConnectorSpec(
             connector_id=cid, display_name=name.strip(), adapter=adapter,
-            base_url_env=env_name, auth_token_env=token_env,
-            allowed_hosts=tuple(hosts), allowed_paths=tuple(paths),
+            base_url_env=env_name, auth_token_env=token_env, api_key_env=api_key_env,
+            api_key_header=api_key_header, allowed_hosts=tuple(hosts), allowed_paths=tuple(paths),
             methods=tuple(methods), timeout_seconds=float(timeout),
             max_response_bytes=limit, enabled=enabled, mode=mode,
         )
