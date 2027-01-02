@@ -15,7 +15,8 @@ class OmegaIntegrationStudioTests(unittest.TestCase):
         self.assertFalse(report["safety"]["resource_provisioning"])
         self.assertFalse(report["safety"]["main_modified"])
         self.assertGreaterEqual(report["repository_inventory"]["connector_registry_entries"], 4)
-        self.assertGreaterEqual(report["repository_inventory"]["toolchain_catalog_entries"], 1)\n        self.assertTrue(report["verification"]["ui_wired"])
+        self.assertGreaterEqual(report["repository_inventory"]["toolchain_catalog_entries"], 1)
+        self.assertTrue(report["verification"]["ui_wired"])
 
     def test_existing_components_are_reused_not_duplicated(self):
         report = build_plan()
@@ -23,7 +24,7 @@ class OmegaIntegrationStudioTests(unittest.TestCase):
         self.assertTrue({
             "connector-runtime", "connector-registry", "repository-ide",
             "project-forge", "durable-agent-queue", "openhands-readiness",
-            "toolchain-registry",
+            "toolchain-registry", "provider-readonly-adapters",
         }.issubset(ids))
 
     def test_required_arcx_workstreams_are_present(self):
