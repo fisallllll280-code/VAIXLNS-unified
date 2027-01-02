@@ -29,8 +29,7 @@ class BrowserUseGatewayTests(unittest.TestCase):
             "VAIXLNS_BROWSER_WORKER_TOKEN": "test-token",
         }, clear=True):
             gateway = BrowserUseGateway(f"{tmp}/browser.db")
-            with self.assertRaisesRegex(BrowserUseError, "WORKER_URL_MUST_USE_HTTPS"):
-                gateway.status()
+            self.assertEqual(gateway.status()["state"], "CONFIGURATION_REJECTED")
 
     def test_rejects_invalid_step_budget(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
