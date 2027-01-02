@@ -10,11 +10,6 @@ on:
       - "requirements-project-forge.txt"
       - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
       - "config/project-forge.env.example"
-      - "workspace/**"
-      - "tests/test_project_forge.py"
-      - "requirements-project-forge.txt"
-      - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
-      - "config/project-forge.env.example"
       - "telemetry/**"
       - "tests/test_langfuse_bridge.py"
       - "config/free-open-source-stack.registry.json"
@@ -27,9 +22,18 @@ on:
   pull_request:
     paths:
       - "api/server.py"
+      - "workspace/**"
+      - "tests/test_project_forge.py"
+      - "requirements-project-forge.txt"
+      - "docs/ui/VAIXLNS_PROJECT_FORGE_V1.md"
+      - "config/project-forge.env.example"
       - "telemetry/**"
       - "tests/test_langfuse_bridge.py"
       - "config/free-open-source-stack.registry.json"
+      - "config/dev-studio-toolchain.v1.json"
+      - "tests/test_dev_toolchain_registry.py"
+      - "tests/test_openhands_agent_server_adapter.py"
+      - "integrations/connector_runtime/**"
       - ".github/workflows/free-stack-integration.yml"
 
 permissions:
