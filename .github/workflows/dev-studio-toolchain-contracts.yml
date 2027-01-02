@@ -1,0 +1,41 @@
+name: Developer Studio Toolchain Contracts
+
+on:
+  push:
+    branches: ["audit/**"]
+    paths:
+      - "config/dev-studio-toolchain.v1.json"
+      - ".github/dependabot.yml"
+      - "docs/integrations/GLOBAL_AUTODEV_FEDERATION_V1.md"
+      - "tests/test_dev_toolchain_registry.py"
+      - "tests/test_openhands_agent_server_adapter.py"
+      - ".github/workflows/dev-studio-toolchain-contracts.yml"
+  pull_request:
+    paths:
+      - "config/dev-studio-toolchain.v1.json"
+      - ".github/dependabot.yml"
+      - "docs/integrations/GLOBAL_AUTODEV_FEDERATION_V1.md"
+      - "tests/test_dev_toolchain_registry.py"
+      - "tests/test_openhands_agent_server_adapter.py"
+      - ".github/workflows/dev-studio-toolchain-contracts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  toolchain-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate developer toolchain registry
+        run: python -c "import json; json.load(open('config/dev-studio-toolchain.v1.json', encoding='utf-8'))"
+      - name: Validate connector registry
+        run: python -m integrations.connector_runtime.cli validate
+      - name: Test developer toolchain policy
+        run: python -m unittest tests.test_dev_toolchain_registry -v
+      - name: Test OpenHands read-only health adapter
+        run: python -m unittest tests.test_openhands_agent_server_adapter -v
