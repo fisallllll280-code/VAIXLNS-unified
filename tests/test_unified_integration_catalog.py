@@ -9,8 +9,8 @@ class UnifiedIntegrationCatalogTests(unittest.TestCase):
         catalog = UnifiedIntegrationCatalog.from_file()
         result = catalog.list()
         ids = {row["id"] for row in result["integrations"]}
-        self.assertGreaterEqual(len(ids), 18)
-        self.assertTrue({"github", "vercel", "supabase", "mcpjam", "powerbox", "cloudflare-code-mode"} <= ids)
+        self.assertGreaterEqual(len(ids), 25)
+        self.assertTrue({"github", "vercel", "supabase", "mcpjam", "powerbox", "cloudflare-code-mode", "daybreak-defense-factory", "chatgpt-ads-manager", "avito-ma", "consensus", "shop"} <= ids)
         self.assertEqual(result["summary"]["connected_or_verified"], 0)
         self.assertEqual(result["summary"]["admitted"], 0)
 
