@@ -1,0 +1,29 @@
+name: VXA-CI-001 Codebase Intelligence Tests
+
+on:
+  push:
+    branches:
+      - feat/vxa-ci-001-codebase-intelligence
+    paths:
+      - "codebase_intelligence/**"
+      - "tests/test_codebase_intelligence.py"
+      - ".github/workflows/codebase-intelligence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-structural-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated feature branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile scanner
+        run: python -m py_compile codebase_intelligence/scanner.py
+      - name: Run focused scanner tests
+        run: python -m unittest discover -s tests -p "test_codebase_intelligence.py" -v
