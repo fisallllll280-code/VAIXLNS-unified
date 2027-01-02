@@ -8,7 +8,7 @@ on:
       - "tests/test_connector_runtime.py"
       - ".github/workflows/connector-contracts.yml"
   push:
-    branches: [main, 'audit/**']
+    branches: [main, 'audit/**', 'feature/**']
     paths:
       - "integrations/connector_runtime/**"
       - "integrations/connector-registry.json"
