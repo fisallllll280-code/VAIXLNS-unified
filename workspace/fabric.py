@@ -292,6 +292,8 @@ class WorkspaceFabric:
         return [{**dict(row), "skills": json.loads(row["skills_json"])} for row in rows]
 
     def run_agent(self, agent_id: str, task: str, session_id: str | None = None) -> dict[str, Any]:
+        if agent_id == "project_forge":
+            raise PermissionError("PROJECT_FORGE_REQUIRES_APPROVED_QUEUE")
         agent = next((item for item in self.list_agents() if item["id"] == agent_id), None)
         if not agent:
             raise KeyError("AGENT_NOT_FOUND")
