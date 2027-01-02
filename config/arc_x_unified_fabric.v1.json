@@ -22,38 +22,91 @@
     {
       "id": "federated-integration-link-compiler",
       "status": "IMPLEMENTED_CANDIDATE",
-      "implementation": ["arc_x/core.py", "arc_x/vx_bridge.py", "vx/tool_fabric.py"],
-      "tests": ["tests/test_arc_x_core.py", "tests/test_arc_x_vx_bridge.py", "tests/test_vx_tool_fabric.py"],
+      "implementation": [
+        "arc_x/core.py",
+        "arc_x/vx_bridge.py",
+        "vx/tool_fabric.py"
+      ],
+      "tests": [
+        "tests/test_arc_x_core.py",
+        "tests/test_arc_x_vx_bridge.py",
+        "tests/test_vx_tool_fabric.py"
+      ],
       "scope": "Deterministic evidence compilation, fail-closed admission, and contract-first routing through the existing VX execution gateway.",
-      "limitations": ["Host-supplied identity, policy, evidence, health, and authority callbacks remain trusted dependencies.", "No connector is connected merely because it is registered."]
+      "limitations": [
+        "Host-supplied identity, policy, evidence, health, and authority callbacks remain trusted dependencies.",
+        "No connector is connected merely because it is registered."
+      ]
     },
     {
       "id": "bounded-adaptive-evolution-planner",
       "status": "PARTIAL_NOT_ARC_X_INTEGRATED",
-      "implementation": ["evolution/architecture_arena.py", "evolution/governed_change.py"],
-      "tests": ["tests/test_architecture_arena.py", "tests/test_governed_change.py"],
+      "implementation": [
+        "evolution/architecture_arena.py",
+        "evolution/governed_change.py"
+      ],
+      "tests": [
+        "tests/test_architecture_arena.py"
+      ],
       "scope": "Generate and assess bounded architecture change proposals; canonical promotion remains separately authorized.",
-      "missing": ["ARC-X EIR/proof-obligation intake adapter", "Independent evidence verifier binding", "Replay-backed admission receipt for each candidate"]
+      "missing": [
+        "ARC-X EIR/proof-obligation intake adapter",
+        "Independent evidence verifier binding",
+        "Replay-backed admission receipt for each candidate"
+      ]
     },
     {
       "id": "universal-model-gateway",
       "status": "PARTIAL_NOT_UNIVERSAL",
-      "implementation": ["infra/vx_gateway/app.py", "integrations/provider_runtime.py", "integrations/ai_runtime/openai_adapter.py"],
-      "tests": ["tests/test_ai_provider_connectivity_contract.py", "tests/test_openai_responses_adapter.py"],
+      "implementation": [
+        "infra/vx_gateway/app.py",
+        "integrations/provider_runtime.py",
+        "integrations/ai_runtime/openai_adapter.py"
+      ],
+      "tests": [
+        "tests/test_ai_provider_connectivity_contract.py",
+        "tests/test_openai_responses_adapter.py"
+      ],
       "scope": "Existing bounded local inference gateway and a separate governed OpenAI Responses adapter.",
-      "missing": ["Unified provider registry and capability contract", "Policy-aware multi-provider routing", "Provider-specific live health/quota evidence", "Cross-provider failover conformance tests"]
+      "missing": [
+        "Unified provider registry and capability contract",
+        "Policy-aware multi-provider routing",
+        "Provider-specific live health/quota evidence",
+        "Cross-provider failover conformance tests"
+      ]
     },
     {
       "id": "bounded-self-provisioning-compute-fabric",
       "status": "DESIGN_ONLY_NO_PROVISIONER",
-      "implementation": ["operations/resilient_multipath.py", "operations/boot_controller.py", "operations/health_monitor.py", "docs/CONTINUOUS_CAPACITY_AND_TOOL_FABRIC_V1.md"],
-      "tests": ["tests/test_resilient_multipath.py", "tests/test_operational_integrity.py"],
+      "implementation": [
+        "operations/resilient_multipath.py",
+        "operations/boot_controller.py",
+        "operations/health_monitor.py",
+        "docs/CONTINUOUS_CAPACITY_AND_TOOL_FABRIC_V1.md"
+      ],
+      "tests": [
+        "tests/test_resilient_multipath.py",
+        "tests/test_operational_integrity.py"
+      ],
       "scope": "Bounded delivery retries, health and circuit-breaker primitives; operational boot/health support.",
-      "missing": ["Resource-provider adapters", "Quota/cost/region admission before provisioning", "Lease and TTL enforcement", "Teardown and orphan-resource reconciliation", "Sandboxed provisioning tests"],
+      "missing": [
+        "Resource-provider adapters",
+        "Quota/cost/region admission before provisioning",
+        "Lease and TTL enforcement",
+        "Teardown and orphan-resource reconciliation",
+        "Sandboxed provisioning tests"
+      ],
       "provisioning_enabled": false
     }
   ],
-  "admission_lifecycle": ["DISCOVERED", "CONTRACT_VALIDATED", "SANDBOXED", "READ_ONLY_TESTED", "INDEPENDENTLY_VERIFIED", "EXPLICITLY_AUTHORIZED"],
+  "admission_lifecycle": [
+    "DISCOVERED",
+    "CONTRACT_VALIDATED",
+    "SANDBOXED",
+    "READ_ONLY_TESTED",
+    "INDEPENDENTLY_VERIFIED",
+    "EXPLICITLY_AUTHORIZED"
+  ],
   "promotion_rule": "No component may be marked VERIFIED, OPERATIONAL, or CANONICAL without exact-commit test evidence, independent verification, and a separate authority decision.",
   "non_loss_rule": "Append new evidence and revisions; do not delete or silently rewrite historical records."
 }
