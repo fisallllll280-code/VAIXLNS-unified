@@ -1,11 +1,18 @@
 {
-  "record": "VXA-EF-001-RUN-TRIGGER",
-  "version": "0.1.0",
-  "purpose": "Trigger existing read-only GitHub Actions validation workflows on an isolated feature branch.",
+  "record": "VXA-EF-001-CI-TRIGGER-ATTEMPT",
+  "version": "0.1.1",
+  "purpose": "Record an isolated attempt to start existing read-only GitHub Actions validation workflows.",
   "source_commit": "a28485896928f7e7b3011d2595bf045fa6866540",
   "branch": "feat/vxa-ef-001-first-real-run",
-  "scope": "CI validation only",
-  "external_side_effects": "none intended",
+  "attempt_commit": "4b85b6a494b90906b9d5663bc6a47d5a36ef9915",
+  "observed_result": {
+    "actions_runs_for_branch": 0,
+    "workflow_runs_for_attempt_commit": 0,
+    "execution_status": "NOT_STARTED",
+    "reason": "The available GitHub connector exposes workflow-run reads but no workflow_dispatch operation. The connector-created commit did not produce observable push-triggered runs."
+  },
+  "scope": "No CI job execution has been verified.",
   "promotion": "not authorized",
-  "canonicalization": "not authorized"
+  "canonicalization": "not authorized",
+  "merge_or_deploy": "not performed"
 }
