@@ -24,7 +24,7 @@ Promotion is explicit and evidence-based. The current catalog intentionally rema
 
 ## Initial inventory
 
-GitHub, Vercel, Supabase, Notion, Gmail, Firecrawl, Product Hunt, MCPJam, Floot, OpenAI Platform, Canva, Descript, TinyFish, Browser, Booking.com, Best Buy, Powerbox, Cloudflare Code Mode, OpenHands, Google Calendar, Microsoft Outlook.
+GitHub, Vercel, Supabase, Notion, Gmail, Firecrawl, Product Hunt, MCPJam, Floot, OpenAI Platform, Canva, Descript, TinyFish, Browser, Booking.com, Best Buy, Powerbox, Cloudflare Code Mode, OpenHands, Google Calendar, Microsoft Outlook, Daybreak Defense Factory, Avito.ma, ChatGPT Ads Manager, Consensus, Data, Shop, Automations, Rhythm AI Personality Tuner (29 entries total).
 
 ## Security and authority
 
