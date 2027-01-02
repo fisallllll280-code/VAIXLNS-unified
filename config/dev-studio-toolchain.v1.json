@@ -143,7 +143,7 @@
       "upstream": "internal://workspace/project_forge",
       "license": "VAIXLNS repository license",
       "license_status": "INTERNAL_COMPONENT",
-      "state": "IMPLEMENTED_TESTS_PENDING_CI",
+      "state": "CONTRACTS_AND_CI_PASSED_NOT_LIVE_CONNECTED",
       "role": "Turn a project brief into a complete implementation, tests, delivery report and sanitized source archive in an isolated workspace.",
       "integration": "Uses the existing durable agent queue, WorkspaceFabric sessions, VX approval boundary, OpenHands SDK and Agent Server. No automatic merge or deployment."
     }
@@ -166,8 +166,11 @@
     "live_agent_server_connected": false,
     "agent_execution_tested": false,
     "canonical": false,
-    "project_forge_unit_tests": "pending_ci",
+    "project_forge_unit_tests": "passed",
     "live_project_build_tested": false,
-    "agent_dispatch_requires_explicit_approval": true
+    "agent_dispatch_requires_explicit_approval": true,
+    "github_actions_project_forge_run_id": 53247415086,
+    "github_actions_developer_studio_run_id": 53247415048,
+    "verified_commit": "bdd37cc36fa9930b57be66659a2bd568446c714d"
   }
 }
