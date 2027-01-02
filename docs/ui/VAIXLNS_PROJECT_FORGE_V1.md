@@ -84,7 +84,17 @@ Install `requirements-project-forge.txt` in the VAIXLNS worker environment. Sepa
 API:
 
 - `GET /workspace/project-forge/status` — configuration status only; does not expose secrets or probe the server.
+- `POST /workspace/project-forge/probe` — authenticated, read-only live check of Agent Server `/health` and `/server_info`; returns no credentials and grants no execution authority.
 - `POST /workspace/project-forge` — requires API authentication and `confirm_execution=true`.
+
+Run the live probe before the first build:
+
+```bash
+curl --fail-with-body -X POST http://127.0.0.1:8000/workspace/project-forge/probe \
+  -H "Authorization: Bearer $VAIXLNS_API_TOKEN"
+```
+
+A `health_check_passed` result confirms only that the Agent Server health endpoints responded. It does not prove workspace isolation, model inference, SDK compatibility, or successful project generation.
 - `GET /workspace/tasks/{task_id}` — retrieve the durable task result.
 
 Project Forge jobs use one attempt because a failed agent run may have partially changed its isolated workspace. Retrying automatically could create duplicate projects.
