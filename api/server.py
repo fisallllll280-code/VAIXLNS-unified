@@ -18,6 +18,7 @@ from workspace.fabric import WorkspaceFabric
 from workspace.editor import EditorError, WorkspaceEditor
 from workspace.agent_runtime import AgentSupervisor, DurableAgentQueue
 from integrations.connector_runtime.registry import ConnectorRegistry
+from integrations.unified_catalog import UnifiedIntegrationCatalog
 from integrations.provider_runtime import LocalProvider, ProviderUnavailable
 from workspace.chat_intake import ChatIntakeError, capture_from_chat
 from workspace.system_integrator import audit_system, complete_safe_gaps
@@ -271,6 +272,19 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
             "providers": providers,
             "provider_manifest_status": provider_manifest.get("status", "unknown"),
         }
+
+    @app.get("/integrations/catalog")
+    def unified_integration_catalog(
+        q: str = "",
+        category: str = "",
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        if os.getenv("VAIXLNS_API_TOKEN") is not None:
+            require_auth(authorization)
+        try:
+            return UnifiedIntegrationCatalog.from_file().list(query=q, category=category)
+        except ValueError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
 
     @app.get("/tools/library")
     def tool_library_list(
