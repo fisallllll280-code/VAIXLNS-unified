@@ -78,7 +78,8 @@
     "runtime_credentials_configured": false,
     "external_service_connected": false,
     "live_trace_verified": false,
-    "tests": "pending_ci",
+    "tests": "passed_in_ci",
+    "ci_run_id": 53246284148,
     "canonical": false
   }
 }
