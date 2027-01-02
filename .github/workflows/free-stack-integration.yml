@@ -2,7 +2,7 @@ name: Free Stack Integration Contracts
 
 on:
   push:
-    branches: ["audit/**"]
+    branches: ["audit/**", "feature/**"]
     paths:
       - "api/server.py"
       - "workspace/**"
