@@ -467,6 +467,8 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
         require_auth(authorization)
+        if request.agent_id == "project_forge":
+            raise HTTPException(status_code=409, detail="USE_PROJECT_FORGE_APPROVAL_ROUTE")
         try:
             return _run_agent_job(request.agent_id, request.task, request.session_id)
         except KeyError as exc:
@@ -531,6 +533,8 @@ def create_app(db_path: str | Path = DB_PATH, workspace_root: str | Path | None 
     @app.post("/workspace/tasks", status_code=202)
     def workspace_enqueue_task(request: WorkspaceAgentRunRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         require_auth(authorization)
+        if request.agent_id == "project_forge":
+            raise HTTPException(status_code=409, detail="USE_PROJECT_FORGE_APPROVAL_ROUTE")
         if request.agent_id not in {a["id"] for a in workspace.list_agents()}:
             raise HTTPException(status_code=404, detail="AGENT_NOT_FOUND")
         if request.session_id and workspace.session_detail(request.session_id) is None:
