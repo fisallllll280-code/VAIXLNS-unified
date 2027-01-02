@@ -9,6 +9,11 @@ on:
       - "tests/test_langfuse_bridge.py"
       - "config/free-open-source-stack.registry.json"
       - ".github/workflows/free-stack-integration.yml"
+      - "config/dev-studio-toolchain.v1.json"
+      - ".github/dependabot.yml"
+      - "tests/test_dev_toolchain_registry.py"
+      - "tests/test_openhands_agent_server_adapter.py"
+      - "integrations/connector_runtime/**"
   pull_request:
     paths:
       - "api/server.py"
@@ -34,3 +39,11 @@ jobs:
         run: python -c "import json; json.load(open('config/free-open-source-stack.registry.json', encoding='utf-8'))"
       - name: Run Langfuse bridge contract tests
         run: python -m unittest discover -s tests -p "test_langfuse_bridge.py" -v
+      - name: Validate developer toolchain registry
+        run: python -c "import json; json.load(open('config/dev-studio-toolchain.v1.json', encoding='utf-8'))"
+      - name: Validate connector registry
+        run: python -m integrations.connector_runtime.cli validate
+      - name: Run developer toolchain policy tests
+        run: python -m unittest tests.test_dev_toolchain_registry -v
+      - name: Run OpenHands read-only adapter tests
+        run: python -m unittest tests.test_openhands_agent_server_adapter -v
