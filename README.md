@@ -6,6 +6,7 @@ The IDE now includes an approval-gated Project Forge entry point. It sends a bou
 
 - Open `/ide` and choose **مصنع المشاريع AI**.
 - Configure the optional runtime using [Project Forge setup](docs/ui/VAIXLNS_PROJECT_FORGE_V1.md).
+- Provision the separate isolated engine using [OpenHands Agent Server Operations](docs/integrations/OPENHANDS_AGENT_SERVER_OPERATIONS_V1.md).
 - Project Forge is disabled until a separately operated sandbox is verified and explicitly enabled.
 - Model inference may incur usage charges; open-source runtime components do not make inference or hosting automatically free.
 - No automatic merge, publish or deployment.
