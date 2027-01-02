@@ -46,6 +46,11 @@ def validate_domains(domains: list[str]) -> list[str]:
     return cleaned
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class BrowserUseGateway:
     def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path)
@@ -132,7 +137,8 @@ class BrowserUseGateway:
                      "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=8) as response:
+            opener = urllib.request.build_opener(_NoRedirect)
+            with opener.open(request, timeout=8) as response:
                 if response.status != 200:
                     raise BrowserUseError("WORKER_UNHEALTHY", 503)
                 raw = response.read(64_001)
