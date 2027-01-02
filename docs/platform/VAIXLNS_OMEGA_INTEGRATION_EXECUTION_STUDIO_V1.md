@@ -80,3 +80,16 @@ A connector being present in ChatGPT or in a manifest does not imply a running V
 `DISCOVERED → AUDITED → CONTRACTED → CONNECTED → TESTED → VERIFIED`
 
 This increment is **IMPLEMENTED / PLAN-ONLY**. It is not yet a live unified dashboard, and provider connections are not claimed as verified.
+
+
+## Read-only provider adapter expansion
+
+The connector registry now includes disabled-by-default adapters for Firecrawl, Supabase, and Vercel. The shared HTTP adapter supports Bearer credentials and narrowly allowlisted apikey / x-api-key headers, exact provider host allowlists (including a bounded *.supabase.co suffix rule), GET-only paths, bounded responses, HTTPS for remote hosts, and redirect blocking. No provider credentials are stored in the repository and no live provider request is made by CI.
+
+Before any live provider probe:
+1. Configure the relevant URL and credentials in the server-side secret manager.
+2. Keep the connector disabled until its exact probe is approved.
+3. Enable only that connector and the approved GET path.
+4. Record sanitized response metadata and test result; never persist credential values or raw sensitive payloads.
+
+Current status: Firecrawl, Supabase, and Vercel adapters are registered but disabled; Xweather remains blocked on provider credentials and specialized query-parameter authentication; Etsy has only been exercised through the ChatGPT marketplace connector, not through the VAIXLNS repository runtime.
